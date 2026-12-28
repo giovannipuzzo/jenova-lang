@@ -1,0 +1,17 @@
+{
+  "name": "last-galerian-program",
+  "displayName": "Last Galerian Program (.last)",
+  "description": "Couleurs, crochets et commentaires pour les fichiers .last",
+  "version": "1.0.0",
+  "publisher": "lgp",
+  "engines": { "vscode": "^1.60.0" },
+  "categories": ["Programming Languages"],
+  "contributes": {
+    "languages": [
+      { "id": "last", "aliases": ["Last Galerian Program", "LGP"], "extensions": [".last"], "configuration": "./language-configuration.json" }
+    ],
+    "grammars": [
+      { "language": "last", "scopeName": "source.last", "path": "./syntaxes/last.tmLanguage.json" }
+    ]
+  }
+}

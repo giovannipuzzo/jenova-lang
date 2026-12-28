@@ -1,0 +1,15 @@
+func main() {
+  val v = [1; 50000000]
+  val i = 2
+  while i * i < v.len keep 2 <= i and i <= 100000 and v.len == 50000000 {
+    if v[i] == 1 {
+      val j = i * i
+      while j < v.len keep i <= j and v.len == 50000000 { v[j] = 0 j = j + i }
+    }
+    i = i + 1
+  }
+  val n = 0
+  val k = 2
+  while k < v.len keep 2 <= k and 0 <= n and n <= k and v.len == 50000000 { if v[k] == 1 { n = n + 1 } k = k + 1 }
+  write n, "\n"
+}

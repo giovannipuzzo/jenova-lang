@@ -1,0 +1,119 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Last Galerian Program",
+  "scopeName": "source.last",
+  "fileTypes": ["last"],
+  "patterns": [
+    { "include": "#commentaire" },
+    { "include": "#texte" },
+    { "include": "#fonction" },
+    { "include": "#type" },
+    { "include": "#nombre" },
+    { "include": "#mots" },
+    { "include": "#signes" },
+    { "include": "#noms" }
+  ],
+  "repository": {
+    "commentaire": { "name": "comment.line.number-sign.last", "match": "#.*$" },
+    "texte": {
+      "name": "string.quoted.double.last",
+      "begin": "\"",
+      "end": "\"|$",
+      "patterns": [
+        { "name": "constant.character.escape.last", "match": "\\\\[nt\"\\\\]" },
+        { "name": "invalid.illegal.escape.last", "match": "\\\\." }
+      ]
+    },
+    "fonction": {
+      "comment": "l'en-tête, jusqu'à la parenthèse fermante : entre parenthèses, tout nom qui n'est pas suivi de « : » est un type",
+      "begin": "\\bfunc\\b",
+      "beginCaptures": { "0": { "name": "storage.type.function.last" } },
+      "end": "(?=\\{|\\b(?:func|type|require|ensure|down)\\b)",
+      "patterns": [
+        { "include": "#commentaire" },
+        { "include": "#generiques" },
+        {
+          "begin": "\\(",
+          "end": "\\)|(?=\\{|\\b(?:func|type|require|ensure|down)\\b)",
+          "patterns": [
+            { "include": "#commentaire" },
+            { "match": "[\\p{L}_][\\p{L}\\p{N}_]*(?=\\s*:)", "name": "variable.parameter.last" },
+            { "include": "#annotation" }
+          ]
+        },
+        { "match": "[\\p{L}_][\\p{L}\\p{N}_]*", "name": "entity.name.function.last" }
+      ]
+    },
+    "type": {
+      "begin": "\\btype\\b",
+      "beginCaptures": { "0": { "name": "storage.type.struct.last" } },
+      "end": "(?=\\b(?:func|type)\\b)",
+      "patterns": [
+        { "include": "#commentaire" },
+        { "include": "#generiques" },
+        {
+          "begin": "\\{",
+          "end": "\\}|(?=\\b(?:func|type)\\b)",
+          "patterns": [
+            { "include": "#commentaire" },
+            { "match": "[\\p{L}_][\\p{L}\\p{N}_]*(?=\\s*:)", "name": "variable.other.property.last" },
+            { "include": "#annotation" }
+          ]
+        },
+        { "match": "[\\p{L}_][\\p{L}\\p{N}_]*", "name": "entity.name.type.last" }
+      ]
+    },
+    "generiques": {
+      "begin": "\\[",
+      "end": "\\]|(?=[({])",
+      "patterns": [{ "match": "[\\p{L}_][\\p{L}\\p{N}_]*", "name": "entity.name.type.parameter.last" }]
+    },
+    "annotation": {
+      "patterns": [
+        { "include": "#types" },
+        { "match": "\\bmut\\b", "name": "storage.modifier.last" },
+        { "match": "&", "name": "keyword.operator.borrow.last" },
+        { "match": "[\\p{L}_][\\p{L}\\p{N}_]*", "name": "entity.name.type.last" }
+      ]
+    },
+    "types": { "match": "\\b(?:int|bool|text|vec|box|rc|arc|cell|refcell|mutex)\\b", "name": "support.type.last" },
+    "nombre": {
+      "patterns": [
+        { "match": "\\b[0-9]+\\b", "name": "constant.numeric.decimal.last" },
+        { "match": "\\b[0-9][\\p{L}\\p{N}_]*", "name": "invalid.illegal.number.last" }
+      ]
+    },
+    "mots": {
+      "patterns": [
+        { "match": "(\\.)\\s*(len)\\b", "captures": { "1": { "name": "punctuation.accessor.last" }, "2": { "name": "support.variable.property.last" } } },
+        { "match": "(?<!\\.)(\\.)\\s*([\\p{L}_][\\p{L}\\p{N}_]*)", "captures": { "1": { "name": "punctuation.accessor.last" }, "2": { "name": "variable.other.property.last" } } },
+        { "match": "\\b(?:require|ensure|keep|down|old|all|in)\\b", "name": "keyword.other.contract.last" },
+        { "match": "\\b(?:if|else|while|ret|lock|par)\\b", "name": "keyword.control.last" },
+        { "match": "\\b(?:and|or|not)\\b", "name": "keyword.operator.wordlike.last" },
+        { "match": "\\bval\\b", "name": "storage.type.last" },
+        { "match": "\\bmut\\b", "name": "storage.modifier.last" },
+        { "match": "\\b(?:write|push|pop|append|swap|clone)\\b", "name": "support.function.last" },
+        { "match": "\\b(?:true|false|maxint|minint)\\b", "name": "constant.language.last" },
+        { "include": "#types" }
+      ]
+    },
+    "signes": {
+      "patterns": [
+        { "match": "\\.\\.", "name": "keyword.operator.range.last" },
+        { "match": "[=!<>]=|[<>]", "name": "keyword.operator.comparison.last" },
+        { "match": "=", "name": "keyword.operator.assignment.last" },
+        { "match": "[-+*/%]", "name": "keyword.operator.arithmetic.last" },
+        { "match": "\\^", "name": "keyword.operator.dereference.last" },
+        { "match": "&", "name": "keyword.operator.borrow.last" }
+      ]
+    },
+    "noms": {
+      "comment": "rien ne distingue `f(x)` de `Eleve(x)` sans lire tout le fichier : une majuscule au début annonce un type",
+      "patterns": [
+        { "match": "\\b\\p{Lu}[\\p{L}\\p{N}_]*", "name": "entity.name.type.last" },
+        { "match": "[\\p{L}_][\\p{L}\\p{N}_]*(?=\\s*\\()", "name": "entity.name.function.last" },
+        { "match": "[\\p{L}_][\\p{L}\\p{N}_]*", "name": "variable.other.last" }
+      ]
+    }
+  }
+}

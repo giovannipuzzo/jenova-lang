@@ -1,0 +1,26 @@
+func fib(n: &int, r: &mut int)
+  require 0 <= n^ and n^ <= 45
+  ensure 0 <= r^ and r^ <= 2000000000000
+{
+  r^ = n^
+  if n^ < 2 { ret }
+  val a = 0
+  val b = 0
+  fibc(&(n^ - 1), &mut a)
+  fibc(&(n^ - 2), &mut b)
+  r^ = (a + b) % 1000000007
+}
+func fibc(n: &int, r: &mut int)
+  require 0 <= n^ and n^ <= 45
+  ensure 0 <= r^ and r^ <= 1000000007
+  down n^
+{
+  r^ = n^
+  if n^ < 2 { ret }
+  val a = 0
+  val b = 0
+  fibc(&(n^ - 1), &mut a)
+  fibc(&(n^ - 2), &mut b)
+  r^ = (a + b) % 1000000007
+}
+func main() { val r = 0 fib(&38, &mut r) write r, "\n" }
