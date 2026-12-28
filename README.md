@@ -19,7 +19,10 @@ func main() {
   val notes = [12, 17, 15]
   val s = 0
   val i = 0
-  while i < notes.len keep 0 <= i and 0 <= s and s <= 20 * i and (all k in 0..notes.len: 0 <= notes[k] and notes[k] <= 20) {
+  while i < notes.len
+    keep 0 <= i and 0 <= s and s <= 20 * i
+    keep all k in 0..notes.len: 0 <= notes[k] and notes[k] <= 20
+  {
     s = s + notes[i]
     i = i + 1
   }
@@ -32,7 +35,7 @@ func main() {
 Ce programme écrit `moyenne : 14`. Si la liste `notes` est vide (`val notes = vec int`), il ne démarre pas :
 
 ```
-ligne 15, colonne 3 : preuve impossible : require `n^ > 0` de `moyenne`
+ligne 18, colonne 3 : preuve impossible : require `n^ > 0` de `moyenne`
   |   moyenne(&s, &notes.len, &mut r)
   |   ^
 ```
