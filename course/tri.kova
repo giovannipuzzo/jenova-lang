@@ -1,0 +1,56 @@
+// Même quicksort que tri.last, en Kova. Argument : main (écrit à la main), fourni (sort) ou rien (pas de tri).
+import std
+import std::stderr
+import std::stdout
+import std::time
+
+fn tri(v: mut []i64, a: usize, b: usize) {
+    if b - a < 2 {
+        return
+    }
+    v->swap(a, a + (b - a) / 2)
+    let p: i64 = v[a]
+    var i: usize = a + 1
+    var j: usize = b - 1
+    for i <= j {
+        for i <= j && v[i] < p {
+            i += 1
+        }
+        for i <= j && v[j] > p {
+            j -= 1
+        }
+        if i <= j {
+            v->swap(i, j)
+            i += 1
+            j -= 1
+        }
+    }
+    v->swap(a, j)
+    tri(mut v, a, j)
+    tri(mut v, j + 1, b)
+}
+
+fn main(args: []String, io: std::Io) !std::IoError {
+    let mode: String = args[1]
+    let n: usize = 5_000_000
+    var v: List<i64> = List<i64>.filled(n, 0)
+    var x: i64 = 42
+    for c in mut v {
+        x = (x * 1_103_515_245 + 12_345) % 2_147_483_648
+        c.* = x
+    }
+    let debut: std::Instant = time::monotonic(io)
+    if mode == "main" {
+        tri(mut v, 0, n)
+    }
+    if mode == "fourni" {
+        v->sort()
+    }
+    let duree: std::Duration = time::monotonic(io) - debut
+    stderr::print("${f64(duree / 1us) / 1000.0}", io)
+    var h: i64 = 0
+    for c in v {
+        h = (h * 31 + c % 1_000_003) % 1_000_003
+    }
+    try stdout::print("${h}\n", io)
+}

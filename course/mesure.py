@@ -1,6 +1,6 @@
-# Compile les quatre versions, vérifie que toutes trient pareil, puis chronomètre. Lancer : python mesure.py [tours]
+# Compile les versions (Kova seulement s'il est installé), vérifie que toutes trient pareil, puis chronomètre. Lancer : python mesure.py [tours]
 # LGP n'a pas d'horloge : pour tous, temps du tri = programme entier avec tri - même programme sans tri (médianes).
-# Pour C, C++, Rust et Python, l'horloge interne du programme sert de contrôle.
+# Pour les autres, l'horloge interne du programme sert de contrôle.
 import atexit, ctypes, glob, os, shutil, statistics, subprocess, sys, tempfile, time
 
 ici = os.path.dirname(os.path.abspath(__file__)); tours = int(sys.argv[1]) if len(sys.argv) > 1 else 11
@@ -19,8 +19,15 @@ assert os.path.exists(d + r'\tri_c.exe') and os.path.exists(d + r'\tri_cpp.exe')
 appel = '  tri(&mut v, &0, &n)\n'; t = open(src('tri.last'), encoding='utf-8').read(); assert t.count(appel) == 1
 open(d + r'\sans.last', 'w', encoding='utf-8', newline='\n').write(t.replace(appel, ''))
 
+kova = shutil.which('kova') or next(iter(sorted(glob.glob(os.path.expandvars(r'%LOCALAPPDATA%\Programs\kova\versions\*\kova.exe')), key=os.path.getmtime, reverse=True)), None)
+K = []
+for nom, reglage in [('Kova', ''), ('Kova sans contrôles', '\n[release]\nchecks = false\n')] if kova else []:  # par défaut, Kova contrôle indices et débordements pendant l'exécution
+    p = os.path.join(d, 'kova' + str(len(K))); os.makedirs(p + r'\src'); shutil.copy(src('tri.kova'), p + r'\src\main.kova')
+    open(p + r'\kova.toml', 'w', encoding='utf-8', newline='\n').write('name = "tri"\nversion = "0.1.0"\n' + reglage)
+    subprocess.run([kova, 'build', '--release'], cwd=p, check=True, capture_output=True); K.append((nom, [p + r'\kova-out\release\tri.exe']))
+
 C = {}
-for nom, base in [('C', [d + r'\tri_c.exe']), ('C++', [d + r'\tri_cpp.exe']), ('Rust', [d + r'\tri_rs.exe']), ('Python', [sys.executable, src('tri.py')])]:
+for nom, base in K + [('C', [d + r'\tri_c.exe']), ('C++', [d + r'\tri_cpp.exe']), ('Rust', [d + r'\tri_rs.exe']), ('Python', [sys.executable, src('tri.py')])]:
     for m in ('rien', 'main', 'fourni'): C[nom, m] = base + [m]
 C['LGP', 'rien'] = [lgp, d + r'\sans.last']; C['LGP', 'main'] = [lgp, src('tri.last')]
 
@@ -40,5 +47,5 @@ for m, titre in (('main', 'MÊME QUICKSORT ÉCRIT À LA MAIN'), ('fourni', 'TRI 
     print(titre); L = sorted((M[c] - M[c[0], 'rien'], c) for c in C if c[1] == m); mieux = L[0][0]
     for t, c in L:
         s = statistics.median(interne[c]) if interne[c] else None
-        print(f'  {c[0]:7}{t:9.1f} ms   x{t / mieux:6.2f}   horloge interne {f"{s:9.1f} ms" if s else "       —"}   (le plus rapide {min(T[c]) - min(T[c[0], "rien"]):.1f} ms, écart entre tours {statistics.pstdev(T[c]):.1f})')
+        print(f'  {c[0]:20}{t:9.1f} ms   x{t / mieux:6.2f}   horloge interne {f"{s:9.1f} ms" if s else "       —"}   (le plus rapide {min(T[c]) - min(T[c[0], "rien"]):.1f} ms, écart entre tours {statistics.pstdev(T[c]):.1f})')
 print('\nHors tri (démarrage, remplissage, contrôle) :', ', '.join(f'{c[0]} {M[c]:.0f} ms' for c in C if c[1] == 'rien'))

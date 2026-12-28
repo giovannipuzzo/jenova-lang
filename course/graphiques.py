@@ -7,7 +7,7 @@ ici = os.path.dirname(os.path.abspath(__file__)); images = os.path.join(ici, '..
 MODES = {'clair': dict(fond='#ffffff', encre='#191919', gris='#666666', axe='#c2c2c2', lgp='#257de0', autre='#8c8c8c'),
          'sombre': dict(fond='#0d1117', encre='#efefef', gris='#9c9c9c', axe='#474747', lgp='#338ced', autre='#777d86')}
 TITRES = {
-    'quicksort': ('Le même quicksort, écrit à la main', '5 millions de nombres, en ms : plus court = plus rapide. Python, 4 988 ms, sortirait du cadre.'),
+    'quicksort': ('Le même quicksort, écrit à la main', '5 millions de nombres, en ms : plus court = plus rapide. Python, 5 258 ms, sortirait du cadre.'),
     'tri_fourni': ('Le tri fourni par chaque langage', '5 millions de nombres, en ms : plus court = plus rapide. LGP n\'a pas de tri fourni.'),
     'programmes': ('Cinq autres programmes, LGP et Rust', 'Programme entier, en ms : plus court = plus rapide.')}
 L, GAUCHE, DROITE, E, ECART = 760, 200, 90, 20, 2  # largeur, marges, épaisseur d'une barre, espace entre deux barres voisines

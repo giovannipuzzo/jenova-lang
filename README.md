@@ -82,10 +82,12 @@ Mesures du 28 décembre 2026. Dans tous les graphiques, plus la barre est courte
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/quicksort-sombre.svg">
-  <img alt="Même quicksort écrit à la main, 5 millions de nombres : C 249,1 ms, Rust 254,9 ms, LGP 257,5 ms, C++ 269,4 ms" src="images/quicksort-clair.svg">
+  <img alt="Même quicksort écrit à la main, 5 millions de nombres : C 250,6 ms, LGP 257,8 ms, Rust 258,6 ms, Kova sans contrôles 272,0 ms, C++ 274,7 ms, Kova 353,4 ms" src="images/quicksort-clair.svg">
 </picture>
 
-LGP est à 3 % de C et à 1 % de Rust. En plus, il a prouvé avant de lancer que le tri ne sort jamais du tableau, ne déborde pas et se termine. Il ne prouve pas que le résultat est trié : cela, c'est contrôlé en comparant les résultats de tous les langages.
+LGP est à 3 % de C et à égalité avec Rust. En plus, il a prouvé avant de lancer que le tri ne sort jamais du tableau, ne déborde pas et se termine. Il ne prouve pas que le résultat est trié : cela, c'est contrôlé en comparant les résultats de tous les langages.
+
+[Kova](https://github.com/kovalang-org/kova) apparaît deux fois. Dans son réglage normal, il vérifie les indices et les débordements pendant l'exécution, ce que LGP n'a pas à faire puisqu'il les a prouvés avant. Une option de Kova retire ces contrôles : il n'est alors plus qu'à 5,5 % de LGP, mais un indice faux devient un comportement indéfini, comme en C.
 
 ### Cinq autres programmes
 
@@ -100,19 +102,20 @@ LGP gagne sur un programme et perd sur quatre, de 5 % pour les nombres premiers 
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/tri_fourni-sombre.svg">
-  <img alt="Tri fourni, 5 millions de nombres : Rust 56,0 ms, LGP avec un quicksort à la main 257,5 ms, C++ 292,0 ms, C 438,6 ms, Python 1 100,0 ms" src="images/tri_fourni-clair.svg">
+  <img alt="Tri fourni, 5 millions de nombres : Rust 54,4 ms, Kova 142,8 ms, LGP avec un quicksort à la main 257,8 ms, C++ 294,4 ms, C 441,5 ms, Python 1 143,2 ms" src="images/tri_fourni-clair.svg">
 </picture>
 
-Dans la vraie vie, on utilise le tri fourni. Celui de Rust est 4,6 fois plus rapide que le quicksort écrit en LGP, car il emploie un meilleur algorithme. LGP n'a pas de tri fourni.
+Dans la vraie vie, on utilise le tri fourni. Celui de Rust est 4,7 fois plus rapide que le quicksort écrit en LGP, et celui de Kova 1,8 fois, car ils emploient un autre algorithme. LGP n'a pas de tri fourni.
 
 ### Conditions
 
 - **Machine :** Intel Core i9-14900KF, Windows 11, un seul cœur.
-- **Compilateurs :** MSVC 14.51 (`/O2`) pour C et C++, rustc 1.100.1 (`opt-level=3`), Python 3.15.2. GCC et Clang n'ont pas été essayés et pourraient donner d'autres temps.
+- **Compilateurs :** MSVC 14.51 (`/O2`) pour C et C++, rustc 1.100.1 (`opt-level=3`), Kova 0.3.1 (`--release`), Python 3.15.2. GCC et Clang n'ont pas été essayés et pourraient donner d'autres temps.
 - **Méthode :** médiane de 11 passages (3 pour Python), mêmes données et même résultat exigé partout.
+- **Écriture en Kova :** cinq variantes du même quicksort ont été essayées. Elles vont de 323 à 351 ms avec tous les contrôles, et de 266 à 307 ms sans. Le graphique montre la traduction la plus directe.
 - **Portée :** un seul ordinateur et des nombres au hasard. Une liste déjà triée ou pleine de doublons pourrait changer l'ordre.
 
-Pour refaire les mesures sous Windows, avec Python et Visual Studio installés :
+Pour refaire les mesures sous Windows, avec Python et Visual Studio installés (Kova est mesuré s'il est présent) :
 
 ```powershell
 python course\mesure.py

@@ -1,19 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 218" width="760" height="218" role="img" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14">
-<title>Le même quicksort, écrit à la main</title><desc>C : 249,1 ms ; Rust : 254,9 ms ; LGP : 257,5 ms ; C++ : 269,4 ms</desc>
-<rect width="760" height="218" rx="8" fill="#ffffff"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 286" width="760" height="286" role="img" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14">
+<title>Le même quicksort, écrit à la main</title><desc>C : 250,6 ms ; LGP : 257,8 ms ; Rust : 258,6 ms ; Kova, sans contrôles : 272,0 ms ; C++ : 274,7 ms ; Kova : 353,4 ms</desc>
+<rect width="760" height="286" rx="8" fill="#ffffff"/>
 <text x="20" y="32" font-size="18" font-weight="600" fill="#191919">Le même quicksort, écrit à la main</text>
-<text x="20" y="54" font-size="13" fill="#666666">5 millions de nombres, en ms : plus court = plus rapide. Python, 4 988 ms, sortirait du cadre.</text>
+<text x="20" y="54" font-size="13" fill="#666666">5 millions de nombres, en ms : plus court = plus rapide. Python, 5 258 ms, sortirait du cadre.</text>
 <text x="188" y="91.0" text-anchor="end" fill="#191919">C</text>
-<path d="M200 76h430.6a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-430.6z" fill="#8c8c8c"/>
-<text x="642.6" y="91.0" fill="#191919">249,1 ms</text>
-<text x="188" y="125.0" text-anchor="end" fill="#191919">Rust</text>
-<path d="M200 110h440.7a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-440.7z" fill="#8c8c8c"/>
-<text x="652.7" y="125.0" fill="#191919">254,9 ms</text>
-<text x="188" y="159.0" text-anchor="end" fill="#191919" font-weight="600">LGP</text>
-<path d="M200 144h445.2a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-445.2z" fill="#257de0"/>
-<text x="657.2" y="159.0" fill="#191919" font-weight="600">257,5 ms</text>
-<text x="188" y="193.0" text-anchor="end" fill="#191919">C++</text>
-<path d="M200 178h466.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-466.0z" fill="#8c8c8c"/>
-<text x="678.0" y="193.0" fill="#191919">269,4 ms</text>
-<path d="M200 68V206" stroke="#c2c2c2"/>
+<path d="M200 76h329.3a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-329.3z" fill="#8c8c8c"/>
+<text x="541.3" y="91.0" fill="#191919">250,6 ms</text>
+<text x="188" y="125.0" text-anchor="end" fill="#191919" font-weight="600">LGP</text>
+<path d="M200 110h338.9a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-338.9z" fill="#257de0"/>
+<text x="550.9" y="125.0" fill="#191919" font-weight="600">257,8 ms</text>
+<text x="188" y="159.0" text-anchor="end" fill="#191919">Rust</text>
+<path d="M200 144h339.9a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-339.9z" fill="#8c8c8c"/>
+<text x="551.9" y="159.0" fill="#191919">258,6 ms</text>
+<text x="188" y="193.0" text-anchor="end" fill="#191919">Kova, sans contrôles</text>
+<path d="M200 178h357.7a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-357.7z" fill="#8c8c8c"/>
+<text x="569.7" y="193.0" fill="#191919">272,0 ms</text>
+<text x="188" y="227.0" text-anchor="end" fill="#191919">C++</text>
+<path d="M200 212h361.3a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-361.3z" fill="#8c8c8c"/>
+<text x="573.3" y="227.0" fill="#191919">274,7 ms</text>
+<text x="188" y="261.0" text-anchor="end" fill="#191919">Kova</text>
+<path d="M200 246h466.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-466.0z" fill="#8c8c8c"/>
+<text x="678.0" y="261.0" fill="#191919">353,4 ms</text>
+<path d="M200 68V274" stroke="#c2c2c2"/>
 </svg>

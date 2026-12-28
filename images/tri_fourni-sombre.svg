@@ -1,22 +1,25 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 252" width="760" height="252" role="img" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14">
-<title>Le tri fourni par chaque langage</title><desc>Rust, sort_unstable : 56,0 ms ; LGP, quicksort à la main : 257,5 ms ; C++, std::sort : 292,0 ms ; C, qsort : 438,6 ms ; Python, list.sort : 1 100,0 ms</desc>
-<rect width="760" height="252" rx="8" fill="#0d1117"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 286" width="760" height="286" role="img" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14">
+<title>Le tri fourni par chaque langage</title><desc>Rust, sort_unstable : 54,4 ms ; Kova, sort : 142,8 ms ; LGP, quicksort à la main : 257,8 ms ; C++, std::sort : 294,4 ms ; C, qsort : 441,5 ms ; Python, list.sort : 1 143,2 ms</desc>
+<rect width="760" height="286" rx="8" fill="#0d1117"/>
 <text x="20" y="32" font-size="18" font-weight="600" fill="#efefef">Le tri fourni par chaque langage</text>
 <text x="20" y="54" font-size="13" fill="#9c9c9c">5 millions de nombres, en ms : plus court = plus rapide. LGP n&#x27;a pas de tri fourni.</text>
 <text x="188" y="91.0" text-anchor="end" fill="#efefef">Rust, sort_unstable</text>
-<path d="M200 76h19.9a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-19.9z" fill="#777d86"/>
-<text x="231.9" y="91.0" fill="#efefef">56,0 ms</text>
-<text x="188" y="125.0" text-anchor="end" fill="#efefef" font-weight="600">LGP, quicksort à la main</text>
-<path d="M200 110h106.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-106.0z" fill="#338ced"/>
-<text x="318.0" y="125.0" fill="#efefef" font-weight="600">257,5 ms</text>
-<text x="188" y="159.0" text-anchor="end" fill="#efefef">C++, std::sort</text>
-<path d="M200 144h120.8a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-120.8z" fill="#777d86"/>
-<text x="332.8" y="159.0" fill="#efefef">292,0 ms</text>
-<text x="188" y="193.0" text-anchor="end" fill="#efefef">C, qsort</text>
-<path d="M200 178h183.4a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-183.4z" fill="#777d86"/>
-<text x="395.4" y="193.0" fill="#efefef">438,6 ms</text>
-<text x="188" y="227.0" text-anchor="end" fill="#efefef">Python, list.sort</text>
-<path d="M200 212h466.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-466.0z" fill="#777d86"/>
-<text x="678.0" y="227.0" fill="#efefef">1 100,0 ms</text>
-<path d="M200 68V240" stroke="#474747"/>
+<path d="M200 76h18.4a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-18.4z" fill="#777d86"/>
+<text x="230.4" y="91.0" fill="#efefef">54,4 ms</text>
+<text x="188" y="125.0" text-anchor="end" fill="#efefef">Kova, sort</text>
+<path d="M200 110h54.7a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-54.7z" fill="#777d86"/>
+<text x="266.7" y="125.0" fill="#efefef">142,8 ms</text>
+<text x="188" y="159.0" text-anchor="end" fill="#efefef" font-weight="600">LGP, quicksort à la main</text>
+<path d="M200 144h102.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-102.0z" fill="#338ced"/>
+<text x="314.0" y="159.0" fill="#efefef" font-weight="600">257,8 ms</text>
+<text x="188" y="193.0" text-anchor="end" fill="#efefef">C++, std::sort</text>
+<path d="M200 178h117.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-117.0z" fill="#777d86"/>
+<text x="329.0" y="193.0" fill="#efefef">294,4 ms</text>
+<text x="188" y="227.0" text-anchor="end" fill="#efefef">C, qsort</text>
+<path d="M200 212h177.5a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-177.5z" fill="#777d86"/>
+<text x="389.5" y="227.0" fill="#efefef">441,5 ms</text>
+<text x="188" y="261.0" text-anchor="end" fill="#efefef">Python, list.sort</text>
+<path d="M200 246h466.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-466.0z" fill="#777d86"/>
+<text x="678.0" y="261.0" fill="#efefef">1 143,2 ms</text>
+<path d="M200 68V274" stroke="#474747"/>
 </svg>

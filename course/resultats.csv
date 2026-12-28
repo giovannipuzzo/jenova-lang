@@ -1,13 +1,16 @@
 graphique,ligne,serie,ms
-quicksort,C,C,249.1
-quicksort,Rust,Rust,254.9
-quicksort,LGP,LGP,257.5
-quicksort,C++,C++,269.4
-tri_fourni,"Rust, sort_unstable",Rust,56.0
-tri_fourni,"LGP, quicksort à la main",LGP,257.5
-tri_fourni,"C++, std::sort",C++,292.0
-tri_fourni,"C, qsort",C,438.6
-tri_fourni,"Python, list.sort",Python,1100.0
+quicksort,C,C,250.6
+quicksort,LGP,LGP,257.8
+quicksort,Rust,Rust,258.6
+quicksort,"Kova, sans contrôles",Kova,272.0
+quicksort,C++,C++,274.7
+quicksort,Kova,Kova,353.4
+tri_fourni,"Rust, sort_unstable",Rust,54.4
+tri_fourni,"Kova, sort",Kova,142.8
+tri_fourni,"LGP, quicksort à la main",LGP,257.8
+tri_fourni,"C++, std::sort",C++,294.4
+tri_fourni,"C, qsort",C,441.5
+tri_fourni,"Python, list.sort",Python,1143.2
 programmes,Boucle de calcul,LGP,240.3
 programmes,Boucle de calcul,Rust,250.7
 programmes,Nombres premiers,LGP,481.0
