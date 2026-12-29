@@ -2,7 +2,7 @@
   "name": "last-galerian-program",
   "displayName": "Last Galerian Program (.last)",
   "description": "Couleurs, crochets et commentaires pour les fichiers .last",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "publisher": "lgp",
   "engines": { "vscode": "^1.60.0" },
   "categories": ["Programming Languages"],

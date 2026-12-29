@@ -6,6 +6,7 @@ use std::{collections::{HashMap, HashSet}, hash::{BuildHasherDefault, Hasher}, r
 pub type Lin = Vec<(u32, i128)>; // somme coef*atome triée par atome ; l'atome 0 est la constante 1
 pub const INF: i128 = 1 << 120;
 const GRAND: i128 = 1 << 100; // au-delà, un coefficient est abandonné
+const RANG_MAX: u32 = 4; // `v[k - 1] <= v[k]` mène de k à k - 1, puis à k - 2, sans fin : on s'arrête là
 
 #[derive(Clone, PartialEq, Eq, Hash, Debug)]
 pub enum Def { // ce qu'un atome représente
@@ -69,7 +70,7 @@ fn prod(a: B, b: B) -> B {
 }
 
 #[derive(Clone, Default)]
-struct Monde { les: Vec<Lin>, ous: Vec<Vec<F>>, tous: Vec<(u32, F)>, cible: HashSet<u32>, vus: HashSet<(u32, Lin)>, tours: u32, nommes: u32, subs: Vec<(u32, Lin)> } // subs : atomes déjà remplacés, dans l'ordre
+struct Monde { les: Vec<Lin>, ous: Vec<Vec<F>>, tous: Vec<(u32, F)>, cible: HashSet<u32>, vus: HashSet<(u32, Lin)>, tours: u32, nommes: u32, subs: Vec<(u32, Lin)>, rang: HashMap<u32, u32> } // subs : atomes déjà remplacés, dans l'ordre ; rang : combien de `all` à la suite ont fait naître une case
 
 pub struct Termes { at: Vec<Atome>, memo: HashMap<Rc<Def>, u32, BuildHasherDefault<Hache>>, cour: Vec<B>, touches: Vec<u32> }
 impl Termes {
@@ -270,17 +271,44 @@ impl Termes {
     fn absurde(&mut self, mut m: Monde, neufs: Vec<F>, essence: &mut u32) -> bool {
         if *essence == 0 { return false }
         *essence -= 1;
-        if self.ajoute(&mut m, neufs) || self.elimine(&m.les) { return true }
-        while m.tours < 40 && *essence > 0 { // les tours comptent aussi : une preuve abandonnée doit l'être vite
-            m.tours += 1; *essence -= 1;
-            let (l, n) = (self.lemmes(&mut m), m.les.len());
-            if l.is_empty() { break }
-            if self.ajoute(&mut m, l) || (m.les.len() != n && self.elimine(&m.les)) { return true }
+        if self.ajoute(&mut m, neufs) || self.elimine(&m.les, &self.touches) { return true }
+        loop {
+            while m.tours < 40 && *essence > 0 { // les tours comptent aussi : une preuve abandonnée doit l'être vite
+                *essence -= 1;
+                let (l, n) = (self.lemmes(&mut m), m.les.len());
+                if l.is_empty() { break }
+                m.tours += 1;
+                if self.ajoute(&mut m, l) || (m.les.len() != n && self.elimine(&m.les, &self.touches)) { return true }
+            }
+            // Avant de se diviser : un « ou » dont un cas est déjà acquis n'apprend rien, et un cas que les inégalités
+            // contredisent disparaît. S'il n'en reste qu'un, il est sûr, et peut mener plus loin.
+            let mut surs = vec![];
+            for mut v in std::mem::take(&mut m.ous) {
+                if v.iter().any(|f| matches!(f, F::Le(_)) && self.contredit(&m.les, &non(f))) { continue }
+                v.retain(|f| !self.contredit(&m.les, f));
+                match v.len() { 0 => return true, 1 => surs.extend(v), _ => m.ous.push(v) }
+            }
+            if surs.is_empty() { break }
+            if self.ajoute(&mut m, surs) || self.elimine(&m.les, &self.touches) { return true }
         }
         let proche = |v: &Vec<F>| { let mut a = HashSet::new(); for f in v { self.atomes_f(f, &mut a) } let c = a.iter().filter(|a| m.cible.contains(a)).count(); (1000 * v.len()).checked_div(c).unwrap_or(usize::MAX) }; // d'abord les cas qui parlent du but
         let Some(i) = (0..m.ous.len()).min_by_key(|&i| proche(&m.ous[i])) else { return false };
         let cas = m.ous.swap_remove(i);
         cas.into_iter().all(|c| self.absurde(m.clone(), vec![c], essence))
+    }
+    // Les faits se contredisent-ils avec f ? Eux seuls ne le font pas : seuls comptent donc ceux que des atomes relient à f.
+    fn contredit(&mut self, les: &[Lin], f: &F) -> bool {
+        fn plat(f: &F, r: &mut Vec<Lin>) { match f { F::Le(l) => r.push(l.clone()), F::Zero(l) => r.extend([l.clone(), l.iter().map(|t| (t.0, -t.1)).collect()]), F::Et(v) => for f in v { plat(f, r) }, _ => {} } }
+        let (mut lies, mut atomes, mut n, mut reste) = (vec![], vec![], 0, les.iter().collect::<Vec<_>>());
+        plat(f, &mut lies);
+        while n < lies.len() {
+            for &(a, _) in &lies[n].clone() { if a != 0 && !atomes.contains(&a) {
+                atomes.push(a); self.touche(a);
+                reste.retain(|l| { let lie = l.iter().any(|t| t.0 == a); if lie { lies.push(l.to_vec()) } !lie });
+            } }
+            n += 1;
+        }
+        n > 0 && self.elimine(&lies, &atomes)
     }
     // Range de nouveaux faits : égalités remplacées partout, « ou » tranchés par les bornes. Vrai si une contradiction apparaît.
     fn ajoute(&mut self, m: &mut Monde, mut neufs: Vec<F>) -> bool {
@@ -333,7 +361,7 @@ impl Termes {
         }
     }
     // Fourier-Motzkin : éliminer les atomes un à un, avec arrondi entier (2x <= 1 devient x <= 0).
-    fn elimine(&self, les: &[Lin]) -> bool {
+    fn elimine(&self, les: &[Lin], atomes: &[u32]) -> bool { // atomes : ceux dont les bornes comptent
         fn pgcd(a: i128, b: i128) -> i128 { if b == 0 { a } else { pgcd(b, a % b) } }
         let mut lignes: Vec<(Lin, i128)> = vec![];
         let ajoute = |mut l: Lin, v: &mut Vec<(Lin, i128)>| -> bool { // vrai : contradiction
@@ -344,7 +372,7 @@ impl Termes {
             v.push((l, -(-k).div_euclid(g))); false
         };
         for l in les { if ajoute(l.clone(), &mut lignes) { return true } }
-        for &a in &self.touches { let (lo, hi) = self.cour[a as usize]; if lo > -INF { ajoute(vec![(0, lo), (a, -1)], &mut lignes); } if hi < INF { ajoute(vec![(0, -hi), (a, 1)], &mut lignes); } }
+        for &a in atomes { let (lo, hi) = self.cour[a as usize]; if lo > -INF { ajoute(vec![(0, lo), (a, -1)], &mut lignes); } if hi < INF { ajoute(vec![(0, -hi), (a, 1)], &mut lignes); } }
         let mut signes: Vec<(u32, u32, u32)> = vec![];
         loop {
             lignes.sort_unstable_by(|a, b| a.0.cmp(&b.0).then(b.1.cmp(&a.1))); lignes.dedup_by(|b, a| a.0 == b.0);
@@ -399,12 +427,17 @@ impl Termes {
         for q in 0..m.tous.len() {
             let ((k, f), mut motifs) = (m.tous[q].clone(), vec![]);
             self.motifs(&f, k, &mut motifs);
-            let mut ks = vec![];
+            let mut ks: Vec<(Lin, u32)> = vec![];
             for (id, e, i) in &motifs {
                 let c = i.iter().find(|t| t.0 == k).unwrap().1;
-                for &a in &lits { let (id2, e2, j) = lu(self, a); if *id == id2 && *e == e2 { if let Some(l) = comb(&j, c, i, -c) { let mut l = l; if let Some(p) = l.iter().position(|t| t.0 == k) { l.remove(p); } if !ks.contains(&l) { ks.push(l) } } } }
+                for &a in &lits { let (g, (id2, e2, j)) = (m.rang.get(&a).map_or(0, |g| *g), lu(self, a)); if g < RANG_MAX && *id == id2 && *e == e2 { if let Some(l) = comb(&j, c, i, -c) { let mut l = l; if let Some(p) = l.iter().position(|t| t.0 == k) { l.remove(p); } if !ks.iter().any(|x| x.0 == l) { ks.push((l, g)) } } } }
             }
-            for t in ks.into_iter().take(24) { if m.vus.insert((u32::MAX - q as u32, t.clone())) { r.push(self.remplace_f(&f, k, &t)) } }
+            for (t, g) in ks.into_iter().take(24) { if m.vus.insert((u32::MAX - q as u32, t.clone())) {
+                let (f, mut cites) = (self.remplace_f(&f, k, &t), HashSet::new());
+                self.atomes_f(&f, &mut cites);
+                for a in cites { if matches!(*self.at[a as usize].def, Def::Lit(..)) && lits.binary_search(&a).is_err() { m.rang.entry(a).or_insert(g + 1); } }
+                r.push(f);
+            } }
         }
         // produits : le produit de deux quantités positives est positif, si cela ne crée pas de nouveau produit
         if !fois.is_empty() {

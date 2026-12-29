@@ -2,7 +2,7 @@
 <title>Le tri fourni par chaque langage</title><desc>Rust, sort_unstable : 54,4 ms ; Kova, sort : 142,8 ms ; LGP, quicksort à la main : 257,8 ms ; C++, std::sort : 294,4 ms ; C, qsort : 441,5 ms ; Python, list.sort : 1 143,2 ms</desc>
 <rect width="760" height="286" rx="8" fill="#0d1117"/>
 <text x="20" y="32" font-size="18" font-weight="600" fill="#efefef">Le tri fourni par chaque langage</text>
-<text x="20" y="54" font-size="13" fill="#9c9c9c">5 millions de nombres, en ms : plus court = plus rapide. LGP n&#x27;a pas de tri fourni.</text>
+<text x="20" y="54" font-size="13" fill="#9c9c9c">5 millions de nombres, en ms : plus court = plus rapide. Pour LGP, le quicksort écrit à la main.</text>
 <text x="188" y="91.0" text-anchor="end" fill="#efefef">Rust, sort_unstable</text>
 <path d="M200 76h18.4a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-18.4z" fill="#777d86"/>
 <text x="230.4" y="91.0" fill="#efefef">54,4 ms</text>

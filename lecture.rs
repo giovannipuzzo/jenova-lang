@@ -51,10 +51,14 @@ fn unifie(p: T, t: T, s: &mut [Option<T>]) -> bool { // `p` cite les paramètres
 }
 pub fn copie(t: T) -> bool { matches!(t, Ty::Int | Ty::Bool | Ty::Un(K::Ref, _)) }
 
-pub struct Champs<'a> { pub nom: &'a str, pub pos: Pos, debut: usize, pub params: Vec<&'a str>, pub champs: Vec<(&'a str, T)> }
-pub struct Sig<'a> { pub nom: &'a str, debut: usize, corps: usize, pub params: Vec<T>, pub generiques: Vec<&'a str> }
+pub struct Champs<'a> { pub nom: &'a str, pub pos: Pos, fichier: usize, debut: usize, pub params: Vec<&'a str>, pub champs: Vec<(&'a str, T)> }
+pub struct Sig<'a> { pub nom: &'a str, fichier: usize, debut: usize, corps: usize, pub params: Vec<T>, pub generiques: Vec<&'a str> }
+// Les fichiers se suivent dans un seul texte, chacun fini par sa marge : une position suffit donc à dire où l'on est.
+pub struct Fichier { pub nom: String, pub debut: usize, pub code: usize, pub fin: usize, pub utilise: Vec<usize> } // code : après les `using`
+#[derive(Default)]
+pub struct Noms<'a> { pub fonctions: HashMap<&'a str, u32>, types: HashMap<&'a str, u32> } // ceux d'un fichier
 pub struct Prog<'a> {
-    pub src: &'a str, pub defs: Vec<Champs<'a>>, pub sigs: Vec<Sig<'a>>, pub index: HashMap<&'a str, u32>, types: HashMap<&'a str, u32>,
+    pub src: &'a str, fichiers: &'a [Fichier], pub noms: Vec<Noms<'a>>, pub defs: Vec<Champs<'a>>, pub sigs: Vec<Sig<'a>>,
     pub contrats: Vec<Arbre<'a>>, pub corps: Vec<Arbre<'a>>,
     pub groupe: Vec<u32>, pub verrou: Vec<bool>, // fonctions qui s'appellent en rond ; fonctions qui peuvent prendre un `lock`
 }
@@ -62,6 +66,17 @@ pub struct Prog<'a> {
 impl<'a> Prog<'a> {
     pub fn champ(&self, t: T, i: u32) -> T { let Ty::Struct(d, args) = t else { unreachable!() }; subst(self.defs[*d as usize].champs[i as usize].1, args) }
     pub fn apres(&self, t: T, p: Pas) -> T { match (p, t) { (Pas::Champ(i), _) => self.champ(t, i), (Pas::Octet(_), _) => &Ty::Int, (_, Ty::Un(_, x)) => x, _ => unreachable!() } }
+    // Un nom se cherche dans son fichier, puis dans ceux que ce fichier utilise, sans aller plus loin.
+    fn trouve(&self, fichier: usize, nom: &str, p: Pos, dans: for<'x> fn(&'x Noms<'a>) -> &'x HashMap<&'a str, u32>) -> Res<Option<u32>> {
+        if let Some(&k) = dans(&self.noms[fichier]).get(nom) { return Ok(Some(k)) }
+        let mut r = None;
+        for &u in &self.fichiers[fichier].utilise {
+            let Some(&k) = dans(&self.noms[u]).get(nom) else { continue };
+            if let Some((j, v)) = r && j != k { let f: &Fichier = &self.fichiers[v]; return err(p, format!("`{nom}` existe dans `{}` et dans `{}` : impossible de choisir", f.nom, self.fichiers[u].nom)) }
+            r = Some((k, u));
+        }
+        Ok(r.map(|r| r.0))
+    }
     // Cherche dans un type et dans les champs de ses structures. `f` tranche, ou rend `None` pour regarder plus loin.
     pub fn contient(&self, t: T, f: &dyn Fn(T) -> Option<bool>) -> bool { self.cherche(t, f, &mut vec![]) }
     fn cherche(&self, t: T, f: &dyn Fn(T) -> Option<bool>, vus: &mut Vec<T>) -> bool {
@@ -200,7 +215,7 @@ pub fn debut(s: &[u8], a: usize, f: usize) -> u64 { // la clé du mot s[a..f] ; 
     u64::from_le_bytes(*s[a..].first_chunk().unwrap()) & COUPE[(f - a).min(8)]
 }
 macro_rules! mots_reserves { ($($n:ident $m:literal)*) => { $(const $n: u64 = cle($m);)* fn reserve(c: u64) -> bool { matches!(c, $($n)|*) } #[cfg(test)] pub const RESERVES: &[&str] = &[$($m),*]; } }
-mots_reserves! { FUNC "func" TYPE "type" REQUIRE "require" ENSURE "ensure" KEEP "keep" DOWN "down" ALL "all" IN "in" VAL "val" IF "if" ELSE "else" WHILE "while"
+mots_reserves! { USING "using" FUNC "func" TYPE "type" REQUIRE "require" ENSURE "ensure" KEEP "keep" DOWN "down" ALL "all" IN "in" VAL "val" IF "if" ELSE "else" WHILE "while"
     RET "ret" WRITE "write" PUSH "push" POP "pop" APPEND "append" SWAP "swap" LOCK "lock" PAR "par" TRUE "true" FALSE "false" AND "and" OR "or" NOT "not"
     BOX "box" RC "rc" ARC "arc" CELL "cell" REFCELL "refcell" MUTEX "mutex" MUT "mut" CLONE "clone" OLD "old" INT "int" BOOL "bool" TEXT "text" VEC "vec" LEN "len"
     MAXINT "maxint" MININT "minint" }
@@ -315,35 +330,48 @@ impl Arbre<'_> {
 
 #[derive(Clone, Copy, PartialEq)]
 enum Mode { Corps, Require, Ensure, Keep }
-struct Parser<'a, 'g> { l: Lexer<'a>, g: &'g Prog<'a>, x: Arbre<'a>, generiques: Vec<&'a str>, portee: Vec<(&'a str, u32)>, mode: Mode, vieux: bool, lies: Vec<u32> }
+struct Parser<'a, 'g> { l: Lexer<'a>, g: &'g Prog<'a>, fichier: usize, x: Arbre<'a>, generiques: Vec<&'a str>, portee: Vec<(&'a str, u32)>, mode: Mode, vieux: bool, lies: Vec<u32> }
 impl<'a> Deref for Parser<'a, '_> { type Target = Lexer<'a>; fn deref(&self) -> &Lexer<'a> { &self.l } }
 impl<'a> DerefMut for Parser<'a, '_> { fn deref_mut(&mut self) -> &mut Lexer<'a> { &mut self.l } }
 
-// ───────────────────────────── Les quatre lectures ─────────────────────────────
-pub fn sommaire(src: &str) -> Res<Prog<'_>> { // 1. les noms de tout le fichier, sans lire ni contrat ni corps
-    let mut g = Prog { src, defs: vec![], sigs: vec![], index: HashMap::new(), types: HashMap::new(), contrats: vec![], corps: vec![], groupe: vec![], verrou: vec![] };
-    let mut l = Lexer::neuf(src, 0);
-    loop {
-        let f = l.cle == FUNC;
-        if !f && l.cle != TYPE { break }
-        l.avance();
-        let (pos, nom, debut) = (l.ici(), l.nom()?, l.a);
-        let corps = l.saute()?;
-        if f {
-            if g.index.insert(nom, g.sigs.len() as u32).is_some() { return err(pos, format!("`{nom}` est déjà définie")) }
-            g.sigs.push(Sig { nom, debut, corps, params: vec![], generiques: vec![] });
-        } else {
-            if g.types.insert(nom, g.defs.len() as u32).is_some() { return err(pos, format!("le type `{nom}` est déjà défini")) }
-            g.defs.push(Champs { nom, pos, debut, params: vec![], champs: vec![] });
-        }
+// ───────────────────────────── Les lectures ─────────────────────────────
+pub fn utilise(src: &str, debut: usize) -> Res<(usize, Vec<(Pos, String)>)> { // 0. les `using` d'un fichier : `a.b` y désigne a/b.last
+    let (mut l, mut v) = (Lexer::neuf(src, debut), vec![]);
+    while l.mange("using") {
+        let (p, mut nom) = (l.ici(), l.nom()?.to_string());
+        while l.mange(".") { nom.push('/'); nom.push_str(l.nom()?) }
+        v.push((p, nom + ".last"));
     }
-    if l.a + MARGE != src.len() { return err(l.ici(), format!("`func` attendu (ou `type`), `{}` trouvé", l.mot())) }
+    Ok((l.a, v))
+}
+pub fn sommaire<'a>(src: &'a str, fichiers: &'a [Fichier]) -> Res<Prog<'a>> { // 1. les noms de tous les fichiers, sans lire ni contrat ni corps
+    let mut g = Prog { src, fichiers, noms: vec![], defs: vec![], sigs: vec![], contrats: vec![], corps: vec![], groupe: vec![], verrou: vec![] };
+    for (fichier, x) in fichiers.iter().enumerate() {
+        let (mut l, mut noms) = (Lexer::neuf(src, x.code), Noms::default());
+        loop {
+            let f = l.cle == FUNC;
+            if !f && l.cle != TYPE { break }
+            l.avance();
+            let (pos, nom, debut) = (l.ici(), l.nom()?, l.a);
+            let corps = l.saute()?;
+            if f {
+                if noms.fonctions.insert(nom, g.sigs.len() as u32).is_some() { return err(pos, format!("`{nom}` est déjà définie")) }
+                g.sigs.push(Sig { nom, fichier, debut, corps, params: vec![], generiques: vec![] });
+            } else {
+                if noms.types.insert(nom, g.defs.len() as u32).is_some() { return err(pos, format!("le type `{nom}` est déjà défini")) }
+                g.defs.push(Champs { nom, pos, fichier, debut, params: vec![], champs: vec![] });
+            }
+        }
+        if l.cle == USING { return err(l.ici(), "`using` se place en tête du fichier, avant tout `type` et tout `func`") }
+        if l.a != x.fin { return err(l.ici(), format!("`func` attendu (ou `type`), `{}` trouvé", l.mot())) }
+        g.noms.push(noms);
+    }
     Ok(g)
 }
 pub fn types(g: &mut Prog) -> Res<()> { // 2. les structures
-    for k in 0..g.defs.len() { let r = Parser::neuf(g, g.defs[k].debut).generiques()?; g.defs[k].params = r }
+    for k in 0..g.defs.len() { let r = Parser::neuf(g, g.defs[k].fichier, g.defs[k].debut).generiques()?; g.defs[k].params = r }
     for k in 0..g.defs.len() {
-        let mut p = Parser::neuf(g, g.defs[k].debut);
+        let mut p = Parser::neuf(g, g.defs[k].fichier, g.defs[k].debut);
         p.generiques = p.generiques()?; p.veut("{")?;
         let mut v: Vec<(&str, T)> = vec![];
         while !p.mange("}") {
@@ -392,7 +420,7 @@ pub fn types(g: &mut Prog) -> Res<()> { // 2. les structures
     Ok(())
 }
 pub fn contrat<'a>(g: &Prog<'a>, k: usize) -> Res<(Vec<&'a str>, Arbre<'a>)> { // 3. paramètres, `require`, `ensure` et `down` de la fonction k
-    let mut p = Parser::neuf(g, g.sigs[k].debut);
+    let mut p = Parser::neuf(g, g.sigs[k].fichier, g.sigs[k].debut);
     p.generiques = p.generiques()?; p.veut("(")?;
     while !p.mange(")") {
         let x = p.nom()?; p.veut(":")?;
@@ -417,7 +445,7 @@ pub fn contrat<'a>(g: &Prog<'a>, k: usize) -> Res<(Vec<&'a str>, Arbre<'a>)> { /
 }
 pub fn corps<'a>(g: &Prog<'a>, k: usize) -> Res<Arbre<'a>> { // 4. le corps de la fonction k
     let (s, c) = (&g.sigs[k], &g.contrats[k]);
-    let mut p = Parser::neuf(g, s.corps);
+    let mut p = Parser::neuf(g, s.fichier, s.corps);
     p.generiques = s.generiques.clone();
     for i in 0..c.params { p.declare(c.noms[i], c.tv[i]); }
     p.x.params = c.params; p.x.racine = p.bloc()?;
@@ -435,8 +463,8 @@ pub fn graphe(g: &mut Prog) { // qui appelle qui, une fois tous les corps lus
 
 // ───────────────────────────── Syntaxe et types ─────────────────────────────
 impl<'a, 'g> Parser<'a, 'g> {
-    fn neuf(g: &'g Prog<'a>, i: usize) -> Self {
-        let mut p = Parser { l: Lexer::neuf(g.src, i), g, x: Arbre::default(), generiques: vec![], portee: vec![], mode: Mode::Corps, vieux: false, lies: vec![] };
+    fn neuf(g: &'g Prog<'a>, fichier: usize, i: usize) -> Self {
+        let mut p = Parser { l: Lexer::neuf(g.src, i), g, fichier, x: Arbre::default(), generiques: vec![], portee: vec![], mode: Mode::Corps, vieux: false, lies: vec![] };
         p.ajoute(N::Vide, 0, &Ty::Int); p.x.versions.push(vec![]); p
     }
     fn ajoute(&mut self, n: N, p: Pos, t: T) -> Id { self.x.n.push(n); self.x.pos.push(p); self.x.t.push(t); self.x.n.len() as Id - 1 }
@@ -468,7 +496,7 @@ impl<'a, 'g> Parser<'a, 'g> {
             _ => {
                 let Ok(x) = self.nom() else { return err(p, format!("type attendu, `{}` trouvé", self.mot())) };
                 if let Some(i) = self.generiques.iter().position(|g| *g == x) { return Ok(interne(Ty::Param(i as u32))) }
-                let Some(&d) = self.g.types.get(x) else { return err(p, format!("type inconnu `{x}`")) };
+                let Some(d) = self.g.trouve(self.fichier, x, p, |n| &n.types)? else { return err(p, format!("type inconnu `{x}`")) };
                 let (n, mut a) = (self.g.defs[d as usize].params.len(), vec![]);
                 if self.mange("[") { while !self.mange("]") { a.push(self.ty()?); if self.cle != cle("]") { self.veut(",")? } } }
                 if a.len() != n { return err(p, format!("`{x}` attend {n} type(s) entre crochets, {} donné(s)", a.len())) }
@@ -564,7 +592,7 @@ impl<'a, 'g> Parser<'a, 'g> {
         Ok(self.ajoute(n, p, &Ty::Int))
     }
     fn appel(&mut self, nom: &'a str, p: Pos) -> Res<Id> {
-        let Some(&k) = self.g.index.get(nom) else { return err(p, format!("fonction inconnue `{nom}`")) };
+        let Some(k) = self.g.trouve(self.fichier, nom, p, |n| &n.fonctions)? else { return err(p, format!("fonction inconnue `{nom}`")) };
         let (s, v) = (&self.g.sigs[k as usize], self.suite(")", Self::valeur)?);
         if v.len() != s.params.len() { return err(p, format!("`{nom}` attend {} argument(s), {} donné(s)", s.params.len(), v.len())) }
         let mut d = vec![None; s.generiques.len()];
@@ -722,7 +750,7 @@ impl<'a, 'g> Parser<'a, 'g> {
             _ => {
                 let x = self.nom()?;
                 if !self.mange("(") { return self.place(x, p) }
-                let Some(&d) = self.g.types.get(x) else { return err(p, format!("`{x}(…)` ne renvoie rien : un appel est une instruction, pas une valeur")) };
+                let Some(d) = self.g.trouve(self.fichier, x, p, |n| &n.types)? else { return err(p, format!("`{x}(…)` ne renvoie rien : un appel est une instruction, pas une valeur")) };
                 if self.mode != Mode::Corps { return err(p, "un contrat ne peut ni allouer, ni emprunter") }
                 let (v, d2) = (self.suite(")", Self::valeur)?, &self.g.defs[d as usize]);
                 if v.len() != d2.champs.len() { return err(p, format!("`{x}` attend {} valeur(s), {} donnée(s)", d2.champs.len(), v.len())) }

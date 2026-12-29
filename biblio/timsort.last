@@ -1,0 +1,207 @@
+# Tri fusion adaptatif et itératif, inspiré de timsort. Pour s'en servir : `using biblio.timsort`, puis `trie(&mut v)`.
+#
+# Il repère les suites déjà triées et les fusionne deux à deux : une liste presque triée, ou faite de plusieurs listes
+# triées mises bout à bout, se trie donc bien plus vite qu'une liste au hasard. Il réserve une mémoire de travail de la
+# moitié de la liste ; jusqu'à 20 éléments, un tri par insertion suffit, sans rien réserver.
+#
+# Prouvé avant de lancer : le résultat est trié, aucun indice ne sort de la liste, rien ne déborde, et le tri finit.
+# Pas prouvé, faute de mot pour le dire en LGP : ce sont les mêmes éléments qu'au départ. Les tests le contrôlent.
+
+func trie(v: &mut vec int)
+  ensure v.len == old v.len
+  ensure all k in 1..v.len: v[k - 1] <= v[k]
+{
+  val n = v.len
+  if n < 2 { ret }
+  val b = 0                                      # v[0..b] : ce qui est déjà découpé en suites
+  suite(v, &0, &mut b)
+  if n <= 20 { insere(v, &0, &b, &n) ret }
+  if b == n { ret }                              # déjà trié, ou trié à l'envers
+  val t = [0; n / 2]
+  val s = [0]                                    # la pile des suites : où commence chacune
+  while b < n
+    keep 0 < b and b <= n and v.len == n and 0 < s.len and s[0] == 0 and (b < n or s.len == 1)
+    keep v.len / 2 <= t.len
+    keep all r in 0..s.len: 0 <= s[r] and s[r] < b
+    keep all q in 0..s.len: all r in q + 1..s.len: s[q] < s[r]
+    keep all r in 1..s.len: all k in s[r - 1] + 1..s[r]: v[k - 1] <= v[k]
+    keep all k in s[s.len - 1] + 1..b: v[k - 1] <= v[k]
+  {
+    val a = b
+    suite(v, &a, &mut b)
+    if b - a < 16 {                              # trop courte : l'allonger par insertion
+      val c = n
+      if a + 16 < c { c = a + 16 }
+      if b < c { insere(v, &a, &b, &c) b = c }
+    }
+    push s, a
+    val encore = 1
+    while encore == 1 and 1 < s.len
+      keep a < b and b <= n and v.len == n and 0 < s.len and s[0] == 0 and (encore == 1 or encore == 0 and b < n)
+      keep v.len / 2 <= t.len
+      keep all r in 0..s.len: 0 <= s[r] and s[r] < b
+      keep all q in 0..s.len: all r in q + 1..s.len: s[q] < s[r]
+      keep all r in 1..s.len: all k in s[r - 1] + 1..s[r]: v[k - 1] <= v[k]
+      keep all k in s[s.len - 1] + 1..b: v[k - 1] <= v[k]
+      down s.len + encore
+    {
+      val m = s[s.len - 1]                       # les deux dernières suites : v[g..m] et v[m..b]
+      val g = s[s.len - 2]
+      val p = 1                                  # la plus grande puissance de 2 dans la longueur de la première
+      while p <= (m - g) / 2 keep 1 <= p and p <= m - g { p = p * 2 }
+      if b == n or p <= b - m { m = pop s fusionne(v, &mut t, &g, &m, &b) } else { encore = 0 }
+    }
+  }
+}
+
+# La suite déjà triée qui commence en a : v[a..b]. Une suite qui descend est retournée.
+func suite(v: &mut vec int, a: &int, b: &mut int)
+  require 0 <= a^ and a^ < v.len
+  ensure v.len == old v.len and a^ < b^ and b^ <= v.len
+  ensure all k in a^ + 1..b^: v[k - 1] <= v[k]
+  ensure all k in 0..a^: v[k] == old v[k]
+  ensure all k in b^..v.len: v[k] == old v[k]
+{
+  val j = a^ + 1
+  if j < v.len and v[j] < v[j - 1] {
+    while j < v.len and v[j] < v[j - 1]
+      keep a^ < j and j <= v.len
+      keep all k in a^ + 1..j: v[k] < v[k - 1]
+    { j = j + 1 }
+    val g = a^
+    val d = j - 1
+    while g < d
+      keep a^ <= g and g + d == a^ + j - 1 and g <= d + 1 and j <= v.len and v.len == old v.len
+      keep all k in a^ + 1..g: v[k - 1] <= v[k]
+      keep all k in g + 1..d + 1: v[k] < v[k - 1]
+      keep all k in d + 2..j: v[k - 1] <= v[k]
+      keep g == a^ or v[g - 1] <= v[d] and v[g] <= v[d + 1]
+      keep g <= d or v[d] <= v[g]
+      keep all k in 0..a^: v[k] == old v[k]
+      keep all k in j..v.len: v[k] == old v[k]
+    { swap v[g], v[d] g = g + 1 d = d - 1 }
+  } else {
+    while j < v.len and v[j - 1] <= v[j]
+      keep a^ < j and j <= v.len
+      keep all k in a^ + 1..j: v[k - 1] <= v[k]
+    { j = j + 1 }
+  }
+  b^ = j
+}
+
+# v[a..m] est trié : y insère un à un les éléments de v[m..b].
+func insere(v: &mut vec int, a: &int, m: &int, b: &int)
+  require 0 <= a^ and a^ < m^ and m^ <= b^ and b^ <= v.len
+  require all k in a^ + 1..m^: v[k - 1] <= v[k]
+  ensure v.len == old v.len
+  ensure all k in a^ + 1..b^: v[k - 1] <= v[k]
+  ensure all k in 0..a^: v[k] == old v[k]
+  ensure all k in b^..v.len: v[k] == old v[k]
+{
+  val i = m^
+  while i < b^
+    keep m^ <= i and i <= b^ and v.len == old v.len
+    keep all k in a^ + 1..i: v[k - 1] <= v[k]
+    keep all k in 0..a^: v[k] == old v[k]
+    keep all k in b^..v.len: v[k] == old v[k]
+  {
+    val x = v[i]
+    val j = i                                    # le trou, qui recule jusqu'à la place de x
+    while j > a^ and v[j - 1] > x
+      keep a^ <= j and j <= i and v.len == old v.len
+      keep all k in a^ + 1..j: v[k - 1] <= v[k]
+      keep all k in j + 2..i + 1: v[k - 1] <= v[k]
+      keep j == i or x < v[j + 1] and (j == a^ or v[j - 1] <= v[j + 1])
+      keep all k in 0..a^: v[k] == old v[k]
+      keep all k in b^..v.len: v[k] == old v[k]
+    { v[j] = v[j - 1] j = j - 1 }
+    v[j] = x
+    i = i + 1
+  }
+}
+
+# Fusionne deux suites voisines, v[a..m] et v[m..b], en recopiant la plus courte dans t.
+func fusionne(v: &mut vec int, t: &mut vec int, a: &int, m: &int, b: &int)
+  require v.len / 2 <= t.len
+  require 0 <= a^ and a^ < m^ and m^ < b^ and b^ <= v.len
+  require all k in a^ + 1..m^: v[k - 1] <= v[k]
+  require all k in m^ + 1..b^: v[k - 1] <= v[k]
+  ensure v.len == old v.len and t.len == old t.len
+  ensure all k in a^ + 1..b^: v[k - 1] <= v[k]
+  ensure all k in 0..a^: v[k] == old v[k]
+  ensure all k in b^..v.len: v[k] == old v[k]
+{
+  if v[m^ - 1] <= v[m^] { ret }                  # déjà dans l'ordre
+  if m^ - a^ <= b^ - m^ { fusionne_gauche(v, t, a, m, b) } else { fusionne_droite(v, t, a, m, b) }
+}
+
+# La plus courte est à gauche : la recopier, puis remplir v en partant du début.
+func fusionne_gauche(v: &mut vec int, t: &mut vec int, a: &int, m: &int, b: &int)
+  require 0 <= a^ and a^ < m^ and m^ < b^ and b^ <= v.len and m^ - a^ <= t.len
+  require all k in a^ + 1..m^: v[k - 1] <= v[k]
+  require all k in m^ + 1..b^: v[k - 1] <= v[k]
+  ensure v.len == old v.len and t.len == old t.len
+  ensure all k in a^ + 1..b^: v[k - 1] <= v[k]
+  ensure all k in 0..a^: v[k] == old v[k]
+  ensure all k in b^..v.len: v[k] == old v[k]
+{
+  val n = m^ - a^
+  val i = 0
+  while i < n
+    keep 0 <= i and i <= n and t.len == old t.len
+    keep all k in 0..i: t[k] == v[a^ + k]
+  { t[i] = v[a^ + i] i = i + 1 }
+  i = 0
+  val j = m^
+  val o = a^                                     # reste à fusionner : t[i..n] et v[j..b], à écrire à partir de o
+  while i < n
+    keep 0 <= i and i <= n and m^ <= j and j <= b^ and o == a^ + i + (j - m^)
+    keep v.len == old v.len and t.len == old t.len
+    keep all k in 1..n: t[k - 1] <= t[k]
+    keep all k in j + 1..b^: v[k - 1] <= v[k]
+    keep all k in a^ + 1..o: v[k - 1] <= v[k]
+    keep o == a^ or i == n or v[o - 1] <= t[i]
+    keep o == a^ or j == b^ or v[o - 1] <= v[j]
+    keep all k in 0..a^: v[k] == old v[k]
+    keep all k in b^..v.len: v[k] == old v[k]
+    down n - i + (b^ - j)
+  {
+    if j < b^ and v[j] < t[i] { v[o] = v[j] j = j + 1 } else { v[o] = t[i] i = i + 1 }
+    o = o + 1
+  }
+}
+
+# La plus courte est à droite : la recopier, puis remplir v en partant de la fin.
+func fusionne_droite(v: &mut vec int, t: &mut vec int, a: &int, m: &int, b: &int)
+  require 0 <= a^ and a^ < m^ and m^ < b^ and b^ <= v.len and b^ - m^ <= t.len
+  require all k in a^ + 1..m^: v[k - 1] <= v[k]
+  require all k in m^ + 1..b^: v[k - 1] <= v[k]
+  ensure v.len == old v.len and t.len == old t.len
+  ensure all k in a^ + 1..b^: v[k - 1] <= v[k]
+  ensure all k in 0..a^: v[k] == old v[k]
+  ensure all k in b^..v.len: v[k] == old v[k]
+{
+  val j = b^ - m^
+  val i = 0
+  while i < j
+    keep 0 <= i and i <= j and t.len == old t.len
+    keep all k in 0..i: t[k] == v[m^ + k]
+  { t[i] = v[m^ + i] i = i + 1 }
+  i = m^
+  val o = b^                                     # reste à fusionner : v[a..i] et t[0..j], à écrire avant o
+  while 0 < j
+    keep a^ <= i and i <= m^ and 0 <= j and j <= b^ - m^ and o == i + j
+    keep v.len == old v.len and t.len == old t.len
+    keep all k in 1..b^ - m^: t[k - 1] <= t[k]
+    keep all k in a^ + 1..i: v[k - 1] <= v[k]
+    keep all k in o + 1..b^: v[k - 1] <= v[k]
+    keep o == b^ or j == 0 or t[j - 1] <= v[o]
+    keep o == b^ or i == a^ or v[i - 1] <= v[o]
+    keep all k in 0..a^: v[k] == old v[k]
+    keep all k in b^..v.len: v[k] == old v[k]
+    down i - a^ + j
+  {
+    o = o - 1
+    if a^ < i and t[j - 1] < v[i - 1] { i = i - 1 v[o] = v[i] } else { j = j - 1 v[o] = t[j] }
+  }
+}

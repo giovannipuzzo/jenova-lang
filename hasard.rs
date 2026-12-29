@@ -276,3 +276,84 @@ fn toutes_les_suites_de_parametres() { // le code machine garde en registre ce q
     eprintln!("paramètres : {} suites essayées, {} acceptées", c.0, c.1);
     assert!(c.1 > 500, "à vide : {c:?}");
 }
+
+// ── Le prouveur seul, contre la force brute ──
+// Des énoncés au hasard sur trois entiers et un tableau, avec `all`, cases modifiées et `or`. Quand le prouveur dit « prouvé »,
+// aucune valeur d'un petit domaine ne doit rendre les faits vrais et le but faux.
+use crate::preuves::{self, F, Lin, Termes};
+#[derive(Clone, Debug)]
+enum Te { K(i64), X(usize, i64), V(Box<Te>), W(Box<Te>) } // constante, variable + constante, v[…], w[…] où w est v avec w[x] = y ; X(3..) : liée par `all`
+#[derive(Clone, Debug)]
+enum En { Le(Te, Te), Eq(Te, Te), Non(Box<En>), Et(Vec<En>), Ou(Vec<En>), Tous(usize, Te, Te, Box<En>) }
+type Monde = ([i64; 5], [i64; 5]); // variables (3 libres, 2 liées), cases 0 à 4 ; ailleurs, 0
+const HORS: i64 = 0;
+fn vt(t: &Te, m: &Monde) -> i64 {
+    let case = |i: i64| if (0..5).contains(&i) { m.1[i as usize] } else { HORS };
+    match t { Te::K(k) => *k, Te::X(x, k) => m.0[*x] + k, Te::V(i) => case(vt(i, m)), Te::W(i) => { let i = vt(i, m); if i == m.0[0] { m.0[1] } else { case(i) } } }
+}
+fn ve(e: &En, m: &mut Monde) -> bool {
+    match e {
+        En::Le(a, b) => vt(a, m) <= vt(b, m), En::Eq(a, b) => vt(a, m) == vt(b, m), En::Non(e) => !ve(e, m),
+        En::Et(v) => v.iter().all(|e| ve(e, m)), En::Ou(v) => v.iter().any(|e| ve(e, m)),
+        En::Tous(x, a, b, e) => { let (a, b, avant) = (vt(a, m), vt(b, m), m.0[*x]); let r = (a..b).all(|k| { m.0[*x] = k; ve(e, m) }); m.0[*x] = avant; r }
+    }
+}
+fn ft(t: &Te, x: &[Lin], ids: &[Lin; 2], p: &mut Termes) -> Lin {
+    match t {
+        Te::K(k) => preuves::cst(*k as i128), Te::X(i, k) => preuves::comb(&x[*i], 1, &preuves::cst(*k as i128), 1).unwrap(),
+        Te::V(i) | Te::W(i) => { let i = ft(i, x, ids, p); p.lit(&ids[matches!(t, Te::W(_)) as usize], 0, &i, -preuves::INF, preuves::INF) }
+    }
+}
+fn fe(e: &En, x: &mut Vec<Lin>, ids: &[Lin; 2], p: &mut Termes) -> F {
+    match e {
+        En::Le(a, b) => preuves::le(&ft(a, x, ids, p), &ft(b, x, ids, p)), En::Eq(a, b) => preuves::eq(&ft(a, x, ids, p), &ft(b, x, ids, p)), En::Non(e) => preuves::non(&fe(e, x, ids, p)),
+        En::Et(v) => F::Et(v.iter().map(|e| fe(e, x, ids, p)).collect()), En::Ou(v) => F::Ou(v.iter().map(|e| fe(e, x, ids, p)).collect()),
+        En::Tous(i, a, b, e) => { // comme `all` dans verif.rs
+            let (a, b, k) = (ft(a, x, ids, p), ft(b, x, ids, p), p.libre(-preuves::INF, preuves::INF));
+            x[*i] = k.clone(); let e = fe(e, x, ids, p);
+            F::Tous(k[0].0, Box::new(F::Ou(vec![preuves::lt(&k, &a), preuves::le(&b, &k), e])))
+        }
+    }
+}
+struct Enonces(u64);
+impl Enonces {
+    fn d(&mut self, n: u64) -> u64 { self.0 ^= self.0 << 13; self.0 ^= self.0 >> 7; self.0 ^= self.0 << 17; (self.0 >> 20) % n }
+    fn i(&mut self, lies: usize) -> Te { // un indice : surtout une variable liée, à un près
+        if lies > 0 && self.d(4) > 0 { Te::X(3 + self.d(lies as u64) as usize, self.d(3) as i64 - 1) } else if self.d(4) == 0 { Te::K(self.d(5) as i64) } else { Te::X(self.d(3) as usize, self.d(3) as i64 - 1) }
+    }
+    fn t(&mut self, lies: usize) -> Te { match self.d(6) { 0..=2 => { let i = self.i(lies).into(); Te::V(i) } 3 => { let i = self.i(lies).into(); Te::W(i) } _ => self.i(lies) } }
+    fn e(&mut self, fond: u32, lies: usize) -> En {
+        match self.d(if fond == 0 { 5 } else { 12 }) {
+            0..=2 => En::Le(self.t(lies), self.t(lies)), 3 => En::Eq(self.t(lies), self.t(lies)), 4 => En::Non(En::Eq(self.t(lies), self.t(lies)).into()),
+            5 => En::Et(vec![self.e(fond - 1, lies), self.e(fond - 1, lies)]), 6 | 7 => En::Ou((0..2 + self.d(2)).map(|_| self.e(fond - 1, lies)).collect()), 8 => En::Non(self.e(fond - 1, lies).into()),
+            _ if lies < 2 => { let (a, b) = (if self.d(2) == 0 { Te::K(self.d(2) as i64) } else { self.i(lies) }, if self.d(2) == 0 { Te::K(3 + self.d(3) as i64) } else { self.i(lies) }); En::Tous(3 + lies, a, b, self.e(fond - 1, lies + 1).into()) }
+            _ => En::Le(self.t(lies), self.t(lies)),
+        }
+    }
+}
+#[test]
+fn prouveur_contre_force_brute() {
+    let essais: usize = std::env::var("ENONCES").ok().and_then(|n| n.parse().ok()).unwrap_or(6000);
+    let fils = 8;
+    let compte: Vec<(usize, usize)> = std::thread::scope(|s| (0..fils).map(|f| s.spawn(move || {
+        let (mut g, mut prouves, mut avec_all) = (Enonces(0x9E37_79B9_7F4A_7C15 ^ (f as u64 + 1) << 32), 0, 0);
+        for _ in 0..essais {
+            let faits: Vec<En> = (0..1 + g.d(5)).map(|_| g.e(2, 0)).collect();
+            let but = if g.d(4) == 0 { En::Ou(vec![]) } else { g.e(2, 0) };
+            let mut p = Termes::neufs();
+            let mut x: Vec<Lin> = (0..5).map(|_| p.libre(-preuves::INF, preuves::INF)).collect();
+            let v = p.libre(-preuves::INF, preuves::INF); let w = p.range(&v, &x[0], vec![x[1].clone()]);
+            let (hf, hb) = (faits.iter().map(|e| fe(e, &mut x, &[v.clone(), w.clone()], &mut p)).collect::<Vec<_>>(), fe(&but, &mut x, &[v.clone(), w.clone()], &mut p));
+            if !p.prouve(&hf, &hb) { continue }
+            prouves += 1; avec_all += format!("{faits:?}").contains("Tous") as usize;
+            for a in 0..216i64 { for c in 0..243i64 { // variables de -1 à 4, cases de 0 à 2
+                let mut m: Monde = ([a % 6 - 1, a / 6 % 6 - 1, a / 36 - 1, 0, 0], std::array::from_fn(|i| c / 3i64.pow(i as u32) % 3));
+                assert!(!faits.iter().all(|e| ve(e, &mut m)) || ve(&but, &mut m), "PREUVE FAUSSE\nfaits {faits:#?}\nbut {but:#?}\ncontre-exemple {m:?}");
+            } }
+        }
+        (prouves, avec_all)
+    })).collect::<Vec<_>>().into_iter().map(|f| f.join().unwrap()).collect());
+    let (n, a) = compte.iter().fold((0, 0), |s, c| (s.0 + c.0, s.1 + c.1));
+    println!("{} énoncés, {n} prouvés, dont {a} avec `all`", essais * fils);
+    assert!(n * 20 > essais * fils && a * 100 > essais * fils, "trop peu d'énoncés prouvés pour que ce test dise quelque chose : {n}, {a}");
+}

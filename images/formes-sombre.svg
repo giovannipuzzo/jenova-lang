@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 496" width="760" height="496" role="img" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14">
+<title>Trier selon l&#x27;ordre de départ</title><desc>Au hasard : Quicksort LGP 261,0 ms, Tri fusion LGP 316,0 ms, sort de Rust 92,7 ms ; Presque triée : Quicksort LGP 56,3 ms, Tri fusion LGP 46,4 ms, sort de Rust 118,5 ms ; 10 listes triées bout à bout : Quicksort LGP 112,7 ms, Tri fusion LGP 18,5 ms, sort de Rust 40,4 ms ; Déjà triée : Quicksort LGP 31,9 ms, Tri fusion LGP 2,5 ms, sort de Rust 1,8 ms ; Triée à l&#x27;envers : Quicksort LGP 32,2 ms, Tri fusion LGP 3,6 ms, sort de Rust 3,5 ms</desc>
+<rect width="760" height="496" rx="8" fill="#0d1117"/>
+<text x="20" y="32" font-size="18" font-weight="600" fill="#efefef">Trier selon l&#x27;ordre de départ</text>
+<text x="20" y="54" font-size="13" fill="#9c9c9c">5 millions de nombres, en ms : plus court = plus rapide.</text>
+<text x="188" y="137.0" text-anchor="end" fill="#efefef">Au hasard</text>
+<path d="M200 100h384.2a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-384.2z" fill="#338ced"/>
+<text x="596.2" y="115.0" fill="#efefef">261,0 ms</text>
+<path d="M200 122h466.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-466.0z" fill="#e76624"/>
+<text x="678.0" y="137.0" fill="#efefef">316,0 ms</text>
+<path d="M200 144h133.9a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-133.9z" fill="#777d86"/>
+<text x="345.9" y="159.0" fill="#efefef">92,7 ms</text>
+<text x="188" y="215.0" text-anchor="end" fill="#efefef">Presque triée</text>
+<path d="M200 178h79.7a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-79.7z" fill="#338ced"/>
+<text x="291.7" y="193.0" fill="#efefef">56,3 ms</text>
+<path d="M200 200h65.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-65.0z" fill="#e76624"/>
+<text x="277.0" y="215.0" fill="#efefef">46,4 ms</text>
+<path d="M200 222h172.2a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-172.2z" fill="#777d86"/>
+<text x="384.2" y="237.0" fill="#efefef">118,5 ms</text>
+<text x="188" y="293.0" text-anchor="end" fill="#efefef">10 listes triées bout à bout</text>
+<path d="M200 256h163.6a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-163.6z" fill="#338ced"/>
+<text x="375.6" y="271.0" fill="#efefef">112,7 ms</text>
+<path d="M200 278h23.5a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-23.5z" fill="#e76624"/>
+<text x="235.5" y="293.0" fill="#efefef">18,5 ms</text>
+<path d="M200 300h56.1a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-56.1z" fill="#777d86"/>
+<text x="268.1" y="315.0" fill="#efefef">40,4 ms</text>
+<text x="188" y="371.0" text-anchor="end" fill="#efefef">Déjà triée</text>
+<path d="M200 334h43.4a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-43.4z" fill="#338ced"/>
+<text x="255.4" y="349.0" fill="#efefef">31,9 ms</text>
+<path d="M200 356h-0.3a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h0.3z" fill="#e76624"/>
+<text x="211.7" y="371.0" fill="#efefef">2,5 ms</text>
+<path d="M200 378h-1.3a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h1.3z" fill="#777d86"/>
+<text x="210.7" y="393.0" fill="#efefef">1,8 ms</text>
+<text x="188" y="449.0" text-anchor="end" fill="#efefef">Triée à l&#x27;envers</text>
+<path d="M200 412h43.9a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-43.9z" fill="#338ced"/>
+<text x="255.9" y="427.0" fill="#efefef">32,2 ms</text>
+<path d="M200 434h1.4a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-1.4z" fill="#e76624"/>
+<text x="213.4" y="449.0" fill="#efefef">3,6 ms</text>
+<path d="M200 456h1.2a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-1.2z" fill="#777d86"/>
+<text x="213.2" y="471.0" fill="#efefef">3,5 ms</text>
+<path d="M200 92V484" stroke="#474747"/>
+<rect x="20" y="70" width="12" height="12" rx="3" fill="#338ced"/><text x="38" y="81" fill="#9c9c9c">Quicksort LGP</text>
+<rect x="153" y="70" width="12" height="12" rx="3" fill="#e76624"/><text x="171" y="81" fill="#9c9c9c">Tri fusion LGP</text>
+<rect x="293" y="70" width="12" height="12" rx="3" fill="#777d86"/><text x="311" y="81" fill="#9c9c9c">sort de Rust</text>
+</svg>

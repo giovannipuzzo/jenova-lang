@@ -1,0 +1,16 @@
+forme,tri,ms
+au hasard,Quicksort LGP,261.0
+au hasard,Tri fusion LGP,316.0
+au hasard,sort de Rust,92.7
+presque triée,Quicksort LGP,56.3
+presque triée,Tri fusion LGP,46.4
+presque triée,sort de Rust,118.5
+10 listes triées bout à bout,Quicksort LGP,112.7
+10 listes triées bout à bout,Tri fusion LGP,18.5
+10 listes triées bout à bout,sort de Rust,40.4
+déjà triée,Quicksort LGP,31.9
+déjà triée,Tri fusion LGP,2.5
+déjà triée,sort de Rust,1.8
+triée à l'envers,Quicksort LGP,32.2
+triée à l'envers,Tri fusion LGP,3.6
+triée à l'envers,sort de Rust,3.5

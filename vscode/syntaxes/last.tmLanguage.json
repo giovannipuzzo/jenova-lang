@@ -6,6 +6,7 @@
   "patterns": [
     { "include": "#commentaire" },
     { "include": "#texte" },
+    { "include": "#bibliotheque" },
     { "include": "#fonction" },
     { "include": "#type" },
     { "include": "#nombre" },
@@ -23,6 +24,10 @@
         { "name": "constant.character.escape.last", "match": "\\\\[nt\"\\\\]" },
         { "name": "invalid.illegal.escape.last", "match": "\\\\." }
       ]
+    },
+    "bibliotheque": {
+      "match": "\\b(using)\\b\\s*([\\p{L}_][\\p{L}\\p{N}_]*(?:\\s*\\.\\s*[\\p{L}_][\\p{L}\\p{N}_]*)*)?",
+      "captures": { "1": { "name": "keyword.control.import.last" }, "2": { "name": "entity.name.namespace.last" } }
     },
     "fonction": {
       "comment": "l'en-tête, jusqu'à la parenthèse fermante : entre parenthèses, tout nom qui n'est pas suivi de « : » est un type",

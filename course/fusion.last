@@ -1,0 +1,22 @@
+# Le même travail que tri.last, avec le tri fusion de la bibliothèque.
+using biblio.timsort
+
+func main() {
+  val n = 5000000
+  val v = [0; n]
+  val x = 42
+  val k = 0
+  while k < v.len keep 0 <= k and 0 <= x and x < 2147483648 and v.len == n {
+    x = (x * 1103515245 + 12345) % 2147483648
+    v[k] = x
+    k = k + 1
+  }
+  trie(&mut v)
+  val h = 0
+  k = 0
+  while k < v.len keep 0 <= k and -1000003 < h and h < 1000003 {
+    h = (h * 31 + v[k] % 1000003) % 1000003
+    k = k + 1
+  }
+  write h, "\n"
+}
