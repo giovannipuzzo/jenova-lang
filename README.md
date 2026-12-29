@@ -9,7 +9,7 @@ Un petit langage de programmation qui **prouve chaque programme avant de le lanc
 
 Une fonction annonce ce qu'elle exige (`require`) et ce qu'elle promet (`ensure`). Le compilateur vérifie les deux par le calcul, avant d'exécuter la moindre instruction.
 
-```
+```nim
 func moyenne(somme: &int, n: &int, r: &mut int)
   require n^ > 0                       # ce que l'appelant doit garantir
   ensure r^ == somme^ / n^             # ce que la fonction promet
@@ -148,6 +148,8 @@ rustc --edition 2024 -O lgp.rs -o lgp.exe
 ```powershell
 code --install-extension .\last-galerian-program.vsix
 ```
+
+Sur GitHub, qui ne connaît pas LGP, les fichiers `.last` empruntent les couleurs du langage Nim : c'est proche, mais seule l'extension VS Code colore tout le langage (`ret`, par exemple).
 
 ## Le langage en bref
 

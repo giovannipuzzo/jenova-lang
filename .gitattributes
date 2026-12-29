@@ -1,2 +1,4 @@
 * text=auto eol=lf
 *.vsix binary
+# GitHub ne connaît pas LGP : il colore les .last avec la grammaire de Nim, la plus proche, sans les compter comme du Nim
+*.last linguist-language=Nim linguist-detectable=false
