@@ -246,7 +246,7 @@ Les deux bibliothèques fournies trient un `vec int` :
 1. **Contrats :** tous les `require` et `ensure` sont vérifiés, sans lire le corps des fonctions. Un contrat impossible à respecter arrête tout ici.
 2. **Lecture** des corps, avec un analyseur lexical SIMD.
 3. **Preuves :** possession, emprunts, bornes, débordements, fin des boucles. Chaque fonction se prouve seule, donc sur tous les cœurs à la fois.
-4. **Code machine** x86-64, écrit en mémoire. Un `if` qui ne fait que changer une variable s'y traduit sans saut : le processeur n'a rien à deviner. La bibliothèque [`notimesorted`](biblio/notimesorted.jnv) en tire sa vitesse. Les quatre premiers arguments d'un appel voyagent dans les registres du processeur, et un `&mut int` en revient de même quand la fonction ne fait que le lire et le modifier : un `&mut` est seul à voir sa valeur, donc l'aller-retour par la mémoire ne sert à rien. Fibonacci en va deux fois plus vite.
+4. **Code machine** x86-64, écrit en mémoire. Un `if` qui ne fait que donner une valeur simple à des variables, jusqu'à quatre et `else` compris, s'y traduit sans saut : le processeur n'a rien à deviner. La bibliothèque [`notimesorted`](biblio/notimesorted.jnv) en tire sa vitesse. Les quatre premiers arguments d'un appel voyagent dans les registres du processeur, et un `&mut int` en revient de même quand la fonction ne fait que le lire et le modifier : un `&mut` est seul à voir sa valeur, donc l'aller-retour par la mémoire ne sert à rien. Fibonacci en va deux fois plus vite.
 5. **Exécution**, seulement si tout est prouvé.
 
 | Fichier | Rôle |
@@ -269,7 +269,7 @@ rustc --edition 2024 -O --test jenova.rs -o tests.exe
 .\tests.exe
 ```
 
-Il y a 78 tests. Certains fabriquent des programmes au hasard et essaient toutes les courtes suites d'instructions possibles. Chaque programme accepté tourne deux fois, en code machine et dans l'interpréteur de contrôle, et les deux résultats doivent être identiques. D'autres soumettent au prouveur des énoncés au hasard et cherchent un contre-exemple à chaque « prouvé », ou glissent 57 erreurs dans les deux bibliothèques de tri et vérifient que chacune est refusée.
+Il y a 79 tests. Certains fabriquent des programmes au hasard et essaient toutes les courtes suites d'instructions possibles. Chaque programme accepté tourne deux fois, en code machine et dans l'interpréteur de contrôle, et les deux résultats doivent être identiques. D'autres soumettent au prouveur des énoncés au hasard et cherchent un contre-exemple à chaque « prouvé », ou glissent 57 erreurs dans les deux bibliothèques de tri et vérifient que chacune est refusée.
 
 ## Limites
 

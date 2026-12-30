@@ -386,6 +386,9 @@ fn passages(g: &Prog) -> Vec<Vec<Passe>> {
 const ARRET: u32 = u32::MAX;
 const PLEIN: u32 = 1 << 31; // une fonction, après sa sortie rapide
 const PAR_REGISTRE: usize = 4; // les premiers paramètres arrivent dans r8 à r11, les autres sur la pile. Un `Echange` repart d'où il est arrivé
+const CHOIX_MAX: usize = 4; // mesuré : quatre changements faits pour rien coûtent au plus 0,5 ns, un saut mal deviné environ 4
+#[derive(Clone, Copy)]
+struct Choix { si: bool, x: u8, y: O, k: i32 } // registre x = y + k quand la condition vaut `si`
 #[derive(Clone, Copy)]
 struct Rapide { n: usize, pousse: bool, tout: bool, court: bool } // sortie rapide : nombre d'instructions, si elle tente ensuite un `push`, si c'est la fonction entière, si elle vaut d'être recopiée chez l'appelant
 struct Gen<'a, 'g> {
@@ -1012,7 +1015,7 @@ impl<'a, 'g> Gen<'a, 'g> {
                 self.garde = mutex.then_some(g); self.instr(corps); self.deverrouille(); self.garde = None;
             }
             N::Bloc(l, ..) => { let n = self.vivantes.len(); for &s in a.liste(l) { self.instr(s) } self.quitte(n); self.vivantes.truncate(n) }
-            N::If(c, x, 0) if let Some(k) = self.choix(c, x) => self.choisit(c, k),
+            N::If(c, x, y) if let Some(l) = self.choix(c, x, y) => self.choisit(c, &l),
             N::If(c, x, y) => {
                 let (sinon, fin) = (self.s.etiquette(), self.s.etiquette());
                 if let N::Bloc(l, ..) = a.n[x as usize] && let [s] = *a.liste(l) && let N::Ret = a.n[s as usize] && (!self.avant_cadre || self.chez_appelant) && self.garde.is_none() && !self.vivantes.clone().iter().any(|&x| self.possede(self.tv[x as usize])) {
@@ -1030,33 +1033,45 @@ impl<'a, 'g> Gen<'a, 'g> {
         self.bas = b;
     }
     // `if c { x = y + k }`, quand x est en registre et y à portée de main : calculer y + k dans tous les cas, puis ne le copier
-    // dans x que si c est vrai. Le processeur n'a rien à deviner, donc rien à refaire quand c est imprévisible. Seuls
-    // conviennent les calculs sans danger même si c est faux : une case ou une division attendent, elles, que c soit vrai.
-    fn choix(&mut self, c: Id, corps: Id) -> Option<(u8, O, i32)> { // registre de x, y, k
+    // dans x que si c est vrai. Le processeur n'a rien à deviner, donc rien à refaire quand c est imprévisible. De même pour
+    // plusieurs changements, et pour ceux du `else` : la comparaison ne se fait qu'une fois, et un changement sans effet n'en
+    // trouble pas un autre. Seuls conviennent les calculs sans danger même si c est faux : une case ou une division attendent,
+    // elles, que c soit vrai.
+    fn choix(&mut self, c: Id, oui: Id, non: Id) -> Option<Vec<Choix>> {
         let a = self.a;
-        let (N::Bin(Op::Eq | Op::Ne | Op::Lt | Op::Le | Op::Gt | Op::Ge, g, _), N::Bloc(l, ..)) = (a.n[c as usize], a.n[corps as usize]) else { return None };
-        let &[s] = a.liste(l) else { return None };
-        let N::Set(l, e) = a.n[s as usize] else { return None };
-        let N::Place(x, chemin) = a.n[l as usize] else { unreachable!() };
-        if *a.t[g as usize] == Ty::Text || self.muette[x as usize] || !self.echange(x) && (chemin.0 != chemin.1 || !matches!(self.tv[x as usize], Ty::Int | Ty::Bool)) { return None }
-        let R(r) = self.ou[x as usize] else { return None };
-        let (y, k) = match a.n[e as usize] {
-            N::Bin(Op::Plus, y, k) if let Some(O::I(k)) = self.direct(k) => (y, k),
-            N::Bin(Op::Plus, k, y) if let Some(O::I(k)) = self.direct(k) => (y, k),
-            N::Bin(Op::Moins, y, k) if let Some(O::I(k)) = self.direct(k) => (y, k.checked_neg()?),
-            _ => (e, 0),
-        };
-        match self.direct(y)? { y @ O::M(R(_)) => Some((r, y, k)), y if k == 0 && matches!(y, O::I(_) | O::M(Mem(RBP, _))) => Some((r, y, 0)), _ => None }
+        let N::Bin(Op::Eq | Op::Ne | Op::Lt | Op::Le | Op::Gt | Op::Ge, g, _) = a.n[c as usize] else { return None };
+        if *a.t[g as usize] == Ty::Text { return None }
+        let mut r = vec![];
+        for (si, corps) in [(true, oui), (false, non)] {
+            let l = match a.n[corps as usize] { N::Bloc(l, ..) => a.liste(l), N::Vide => &[], _ => return None };
+            for &s in l {
+                let N::Set(l, e) = a.n[s as usize] else { return None };
+                let N::Place(x, chemin) = a.n[l as usize] else { unreachable!() };
+                if chemin.0 == chemin.1 && self.muette[x as usize] { continue }
+                if !self.echange(x) && (chemin.0 != chemin.1 || !matches!(self.tv[x as usize], Ty::Int | Ty::Bool)) { return None }
+                let R(x) = self.ou[x as usize] else { return None };
+                let (y, k) = match a.n[e as usize] {
+                    N::Bin(Op::Plus, y, k) if let Some(O::I(k)) = self.direct(k) => (y, k),
+                    N::Bin(Op::Plus, k, y) if let Some(O::I(k)) = self.direct(k) => (y, k),
+                    N::Bin(Op::Moins, y, k) if let Some(O::I(k)) = self.direct(k) => (y, k.checked_neg()?),
+                    _ => (e, 0),
+                };
+                r.push(match self.direct(y)? { y @ O::M(R(_)) => Choix { si, x, y, k }, y if k == 0 && matches!(y, O::I(_) | O::M(Mem(RBP, _))) => Choix { si, x, y, k }, _ => return None });
+            }
+        }
+        (1..=CHOIX_MAX).contains(&r.len()).then_some(r)
     }
-    fn choisit(&mut self, c: Id, (r, y, k): (u8, O, i32)) {
+    fn choisit(&mut self, c: Id, l: &[Choix]) {
         let N::Bin(op, g, d) = self.a.n[c as usize] else { unreachable!() };
         let cc = self.compare(op, g, d, 0);
-        let m = match y { // ni `mov` ni `lea` ne touchent au résultat de la comparaison
-            O::I(k) => { self.s.range_imm(R(RAX), k); R(RAX) }
-            O::M(R(y)) if k != 0 => { self.s.adresse(RAX, Mem(y, k)); R(RAX) }
-            O::M(m) => m,
-        };
-        self.s.op(&[0x0F, 0x40 | cc], r, m); // cmov
+        for &Choix { si, x, y, k } in l {
+            let m = match y { // ni `mov` ni `lea` ne touchent au résultat de la comparaison
+                O::I(k) => { self.s.range_imm(R(RAX), k); R(RAX) }
+                O::M(R(y)) if k != 0 => { self.s.adresse(RAX, Mem(y, k)); R(RAX) }
+                O::M(m) => m,
+            };
+            self.s.op(&[0x0F, 0x40 | cc ^ !si as u8], x, m); // cmov ; le dernier bit inverse la condition
+        }
     }
     fn appelee(&mut self, k: u32, d: u32, p: Pos) -> u32 { let t = self.a.versions[d as usize].iter().map(|t| subst(t, &self.args)).collect(); self.version(k, t, p) }
     // Un dernier appel à soi-même : donner aux paramètres leurs nouvelles valeurs et reprendre au début, sans empiler. Impossible

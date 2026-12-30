@@ -102,6 +102,10 @@ impl Gen {
     fn morceaux(&mut self) -> String {
         (0..1 + self.r.n(3)).map(|_| match self.r.n(5) { 0 => "\"|\"".into(), 1 => self.e("bool", 1), 2 => self.lieu("text", 1), _ => self.e("int", 1) }).collect::<Vec<_>>().join(", ")
     }
+    fn changements(&mut self) -> String {
+        (0..1 + self.r.n(3)).map(|_| { let x = self.var("int").or_else(|| self.var("&mut int").map(|x| x + "^")).unwrap_or("nul".into());
+            let y = match self.r.n(4) { 0 => self.r.n(9).to_string(), 1 => format!("{x} {} 1", self.r.un(&["+", "-"])), 2 => self.var("int").unwrap_or("nul".into()), _ => self.lieu("int", 0) }; format!("{x} = {y}") }).collect::<Vec<_>>().join(" ")
+    }
     fn instr(&mut self, d: usize) -> String {
         self.k += 1;
         let k = self.k;
@@ -117,6 +121,10 @@ impl Gen {
             14 | 15 => { let (p, t) = self.parmi(|t| t.starts_with("vec "), 0); format!("push {p}, {}", self.e(t.strip_prefix("vec ").unwrap_or("int"), 0)) }
             16 => format!("append {}, {}", self.lieu("text", 0), self.morceaux()),
             17 => { let (p, t) = self.parmi(|_| true, 0); format!("swap {p}, {}", self.lieu(&t, 0)) }
+            18 if self.r.n(2) == 0 => { // rien que des variables à changer : le code machine s'y passe de saut
+                let (a, o, b) = (self.e("int", 1), self.r.un(&["<", "<=", ">", ">=", "==", "!="]), self.e("int", 1));
+                let c = self.changements(); let sinon = if self.r.n(2) == 0 { format!("else {{ {} }}", self.changements()) } else { String::new() }; format!("if {a} {o} {b} {{ {c} }} {sinon}")
+            }
             18 | 19 => { let c = self.e("bool", 0); format!("if {c} {}", self.bloc(d, "")) }
             20 => { let c = self.e("bool", 0); let a = self.bloc(d, ""); format!("if {c} {a} else {}", self.bloc(d, "")) }
             21 => self.bloc(d, ""),
