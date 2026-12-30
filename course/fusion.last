@@ -1,5 +1,5 @@
 # Le même travail que tri.last, avec le tri fusion de la bibliothèque.
-using biblio.timsort
+using biblio.timsorted
 
 func main() {
   val n = 5000000

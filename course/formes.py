@@ -30,9 +30,9 @@ def change(t, a, b): assert t.count(a) == 1, a; return t.replace(a, b)
 
 C, rustc = {}, []
 for i, (forme, (l, r)) in enumerate(FORMES.items()):
-    saut, fusion, tri = (change(lit(f), '    v[k] = x\n', f'    {l}\n') for f in ('sans_saut_sort.last', 'fusion.last', 'tri.last'))
+    saut, fusion, tri = (change(lit(f), '    v[k] = x\n', f'    {l}\n') for f in ('notimesorted.last', 'fusion.last', 'tri.last'))
     C[forme, 'sans LGP'] = [lgp, ecrit(f'sans{i}.last', change(tri, '  tri(&mut v, &0, &n)\n', ''))]
-    C[forme, 'LGP sans_saut_sort'] = [lgp, ecrit(f'saut{i}.last', saut)]; C[forme, 'LGP timsort'] = [lgp, ecrit(f'fusion{i}.last', fusion)]
+    C[forme, 'LGP notimesorted'] = [lgp, ecrit(f'saut{i}.last', saut)]; C[forme, 'LGP timsorted'] = [lgp, ecrit(f'fusion{i}.last', fusion)]
     rustc.append(subprocess.Popen(['rustc', '--edition', '2024', '-C', 'opt-level=3', ecrit(f'r{i}.rs', RUST.replace('FORME', r)), '-o', os.path.join(d, f'r{i}.exe')]))
     C[forme, 'sans Rust'] = [os.path.join(d, f'r{i}.exe')]
     for t in ('sort_unstable', 'sort'): C[forme, 'Rust ' + t] = [os.path.join(d, f'r{i}.exe'), t]
@@ -47,7 +47,7 @@ for _ in range(tours):
         m = re.search(r'exécution ([\d.]+)(ms|µs|s)\b', p.stderr); T[c].append(float(m[1]) * {'s': 1e3, 'ms': 1, 'µs': 1e-3}[m[2]])
         assert vus.setdefault((c[0], c[1].startswith('sans')), p.stdout) == p.stdout, (c, p.stdout)
 M = {c: statistics.median(v) for c, v in T.items()}
-TRIS = {'LGP sans_saut_sort': 'sans LGP', 'LGP timsort': 'sans LGP', 'Rust sort_unstable': 'sans Rust', 'Rust sort': 'sans Rust'}
+TRIS = {'LGP notimesorted': 'sans LGP', 'LGP timsorted': 'sans LGP', 'Rust sort_unstable': 'sans Rust', 'Rust sort': 'sans Rust'}
 print(f'5 millions de nombres, médianes de {tours} tours, en ms ; résultats tous identiques\n\n{"":30}' + ''.join(f'{t:>20}' for t in TRIS))
 with open(os.path.join(ici, 'formes.csv'), 'w', encoding='utf-8', newline='\n') as f:
     w = csv.writer(f, lineterminator='\n'); w.writerow(['forme', 'tri', 'ms'])

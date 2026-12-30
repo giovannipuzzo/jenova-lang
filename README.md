@@ -104,12 +104,12 @@ LGP gagne sur un programme et perd sur quatre, de 1 % pour le produit de matrice
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/tri_fourni-sombre.svg">
-  <img alt="Tri fourni, 5 millions de nombres : Rust 55,6 ms, LGP biblio.sans_saut_sort 89,3 ms, Kova 141,1 ms, Java 289,9 ms, C++ 294,6 ms, LGP biblio.timsort 314,8 ms, C 436,2 ms, Python 1 083,4 ms" src="images/tri_fourni-clair.svg">
+  <img alt="Tri fourni, 5 millions de nombres : Rust 55,6 ms, LGP biblio.notimesorted 89,3 ms, Kova 141,1 ms, Java 289,9 ms, C++ 294,6 ms, LGP biblio.timsorted 314,8 ms, C 436,2 ms, Python 1 083,4 ms" src="images/tri_fourni-clair.svg">
 </picture>
 
-Dans la vraie vie, on utilise le tri fourni. LGP en a deux, écrits en LGP dans [ses bibliothèques](#les-deux-tris-de-lgp). Sur des nombres au hasard, `sans_saut_sort` est 1,6 fois plus rapide que le tri de Kova et 3,2 fois plus que celui de Java, mais celui de Rust le bat de 1,6 fois. `timsort` arrive juste derrière C++.
+Dans la vraie vie, on utilise le tri fourni. LGP en a deux, écrits en LGP dans [ses bibliothèques](#les-deux-tris-de-lgp). Sur des nombres au hasard, `notimesorted` est 1,6 fois plus rapide que le tri de Kova et 3,2 fois plus que celui de Java, mais celui de Rust le bat de 1,6 fois. `timsorted` arrive juste derrière C++.
 
-Le graphique ne compte pas la preuve de la bibliothèque, refaite à chaque lancement : environ 0,2 s. En la comptant, `sans_saut_sort` serait au niveau de Java et de C++, et `timsort` passerait derrière C.
+Le graphique ne compte pas la preuve de la bibliothèque, refaite à chaque lancement : environ 0,2 s. En la comptant, `notimesorted` serait au niveau de Java et de C++, et `timsorted` passerait derrière C.
 
 ### Les deux tris de LGP
 
@@ -117,11 +117,11 @@ La vitesse d'un tri dépend beaucoup de l'ordre de départ, et ces deux-là se c
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/formes-sombre.svg">
-  <img alt="LGP sans_saut_sort, LGP timsort, Rust sort_unstable, Rust sort. Au hasard : 90,9, 314,6, 54,3 et 91,6 ms. Presque triée : 76,5, 46,9, 54,0 et 117,3 ms. 10 listes triées bout à bout : 55,5, 18,1, 52,1 et 39,9 ms. Déjà triée : 69,1, 2,3, 1,7 et 2,0 ms. Triée à l'envers : 70,5, 4,0, 3,1 et 3,4 ms" src="images/formes-clair.svg">
+  <img alt="LGP notimesorted, LGP timsorted, Rust sort_unstable, Rust sort. Au hasard : 90,9, 314,6, 54,3 et 91,6 ms. Presque triée : 76,5, 46,9, 54,0 et 117,3 ms. 10 listes triées bout à bout : 55,5, 18,1, 52,1 et 39,9 ms. Déjà triée : 69,1, 2,3, 1,7 et 2,0 ms. Triée à l'envers : 70,5, 4,0, 3,1 et 3,4 ms" src="images/formes-clair.svg">
 </picture>
 
-- **[`sans_saut_sort`](biblio/sans_saut_sort.last)** est un quicksort pour les listes en désordre. Il déplace chaque nombre sans se demander s'il le faut : le processeur n'a rien à deviner, donc jamais à recommencer.
-- **[`timsort`](biblio/timsort.last)** est un tri fusion inspiré de [timsort](https://fr.wikipedia.org/wiki/Timsort). Il repère les parties déjà triées et les fusionne. C'est le plus rapide des quatre sur une liste presque triée ou faite de plusieurs listes triées, et le plus lent au hasard.
+- **[`notimesorted`](biblio/notimesorted.last)** est un quicksort pour les listes en désordre. Il déplace chaque nombre sans se demander s'il le faut : le processeur n'a rien à deviner, donc jamais à recommencer.
+- **[`timsorted`](biblio/timsorted.last)** est un tri fusion inspiré de [timsort](https://fr.wikipedia.org/wiki/Timsort). Il repère les parties déjà triées et les fusionne. C'est le plus rapide des quatre sur une liste presque triée ou faite de plusieurs listes triées, et le plus lent au hasard.
 
 « Presque triée » veut dire ici qu'un nombre sur mille n'est pas à sa place. Ces temps sont ceux de l'exécution seule.
 
@@ -183,7 +183,7 @@ Sur GitHub, qui ne connaît pas LGP, les fichiers `.last` empruntent les couleur
 | parler de la valeur à l'entrée | `old v.len` |
 | sortir d'une fonction | `ret`, sans valeur : le résultat passe par un `&mut` |
 | modifier un tableau ou un texte | `push`, `pop`, `swap`, `append` |
-| se servir d'une bibliothèque | `using biblio.timsort`, en tête du fichier |
+| se servir d'une bibliothèque | `using biblio.timsorted`, en tête du fichier |
 | lancer des threads et les attendre | `par { f(&a) g(&b) }` |
 | ouvrir une donnée partagée | `lock x = m { … }` |
 
@@ -203,7 +203,7 @@ La grammaire complète est en tête de [`lgp.rs`](lgp.rs).
 Une bibliothèque est un simple fichier `.last`. `using` donne accès à ses fonctions et à ses types :
 
 ```nim
-using biblio.timsort
+using biblio.timsorted
 
 func main() {
   val notes = [15, 9, 12]
@@ -220,13 +220,13 @@ func bilan(v: &mut vec int)
 
 La division est acceptée parce que `trie` promet une liste triée : si la première note dépasse 0, la dernière aussi, quelle que soit la liste reçue. Sans l'appel à `trie`, le programme est refusé.
 
-- **Où LGP cherche :** `using biblio.timsort` désigne `biblio/timsort.last`, d'abord à côté du fichier qui l'utilise, puis à côté de `lgp.exe`.
+- **Où LGP cherche :** `using biblio.timsorted` désigne `biblio/timsorted.last`, d'abord à côté du fichier qui l'utilise, puis à côté de `lgp.exe`.
 - **Aucune confiance aveugle :** la bibliothèque est prouvée à chaque lancement, comme le reste du programme.
 - **Des noms séparés :** deux fichiers peuvent avoir chacun leur fonction `f`. Un programme voit les noms des bibliothèques qu'il cite lui-même, pas ceux des bibliothèques qu'elles citent. Si deux d'entre elles offrent le même nom, l'appel est refusé.
 
 Les deux bibliothèques fournies trient un `vec int` :
 
-| | `biblio.sans_saut_sort` | `biblio.timsort` |
+| | `biblio.notimesorted` | `biblio.timsorted` |
 |---|---|---|
 | Emploi | `trie_sans_saut(&mut v)` | `trie(&mut v)` |
 | À choisir pour | une liste en désordre | une liste déjà en partie triée |
@@ -241,7 +241,7 @@ Les deux bibliothèques fournies trient un `vec int` :
 1. **Contrats :** tous les `require` et `ensure` sont vérifiés, sans lire le corps des fonctions. Un contrat impossible à respecter arrête tout ici.
 2. **Lecture** des corps, avec un analyseur lexical SIMD.
 3. **Preuves :** possession, emprunts, bornes, débordements, fin des boucles. Chaque fonction se prouve seule, donc sur tous les cœurs à la fois.
-4. **Code machine** x86-64, écrit en mémoire. Un `if` qui ne fait que changer une variable s'y traduit sans saut : le processeur n'a rien à deviner. La bibliothèque [`sans_saut_sort`](biblio/sans_saut_sort.last) en tire sa vitesse.
+4. **Code machine** x86-64, écrit en mémoire. Un `if` qui ne fait que changer une variable s'y traduit sans saut : le processeur n'a rien à deviner. La bibliothèque [`notimesorted`](biblio/notimesorted.last) en tire sa vitesse.
 5. **Exécution**, seulement si tout est prouvé.
 
 | Fichier | Rôle |
@@ -252,7 +252,7 @@ Les deux bibliothèques fournies trient un `vec int` :
 | [`verif.rs`](verif.rs) | possession, emprunts, contrats, terminaison |
 | [`machine.rs`](machine.rs) | code machine x86-64 |
 | [`temoin.rs`](temoin.rs) | interpréteur de contrôle |
-| [`biblio/sans_saut_sort.last`](biblio/sans_saut_sort.last), [`biblio/timsort.last`](biblio/timsort.last) | les deux tris, en LGP |
+| [`biblio/notimesorted.last`](biblio/notimesorted.last), [`biblio/timsorted.last`](biblio/timsorted.last) | les deux tris, en LGP |
 | [`tests.rs`](tests.rs), [`limites.rs`](limites.rs), [`hasard.rs`](hasard.rs), [`biblio.rs`](biblio.rs) | tests |
 
 Le compilateur fait environ 3 350 lignes de Rust, sans compter les tests.

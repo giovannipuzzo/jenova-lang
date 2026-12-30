@@ -1,7 +1,7 @@
 # Compile les versions (Kova et Java seulement s'ils sont installés), vérifie que toutes trient pareil, puis chronomètre. Lancer : python mesure.py [tours]
 # LGP n'a pas d'horloge : pour tous, temps du tri = programme entier avec tri - même programme sans tri (médianes).
 # L'horloge interne du programme sert de contrôle ; pour LGP, c'est le temps d'exécution qu'il affiche, avec tri - sans tri.
-# LGP fournit deux tris : biblio/sans_saut_sort.last et biblio/timsort.last. « Sans tri » charge et prouve aussi la bibliothèque :
+# LGP fournit deux tris : biblio/notimesorted.last et biblio/timsorted.last. « Sans tri » charge et prouve aussi la bibliothèque :
 # le temps de preuve est affiché à part. Comme il varie de 20 ms d'un lancement à l'autre, le temps de ces deux tris est celui
 # de l'horloge interne, plus stable.
 # Tous tournent sur un seul cœur, sauf Java : il compile pendant qu'il trie, à côté du tri. Sur un seul cœur, il serait ralenti.
@@ -20,7 +20,7 @@ open(bat, 'w', encoding='mbcs').write(f'@call "{vc}" >nul\n@{cl("tri.c", "/std:c
 r = subprocess.run(['cmd', '/c', bat], capture_output=True, text=True, errors='replace')
 subprocess.run(['rustc', '--edition', '2024', '-C', 'opt-level=3', src('tri.rs'), '-o', d + r'\tri_rs.exe'], check=True)
 assert os.path.exists(d + r'\tri_c.exe') and os.path.exists(d + r'\tri_cpp.exe'), r.stdout + r.stderr
-for f, appel in (('tri.last', '  tri(&mut v, &0, &n)\n'), ('fusion.last', '  trie(&mut v)\n'), ('sans_saut_sort.last', '  trie_sans_saut(&mut v)\n')):
+for f, appel in (('tri.last', '  tri(&mut v, &0, &n)\n'), ('fusion.last', '  trie(&mut v)\n'), ('notimesorted.last', '  trie_sans_saut(&mut v)\n')):
     t = open(src(f), encoding='utf-8').read(); assert t.count(appel) == 1
     open(os.path.join(d, 'sans_' + f), 'w', encoding='utf-8', newline='\n').write(t.replace(appel, ''))
 
@@ -41,7 +41,7 @@ C = {}
 for nom, base in K + [('C', [d + r'\tri_c.exe']), ('C++', [d + r'\tri_cpp.exe']), ('Rust', [d + r'\tri_rs.exe']), ('Python', [sys.executable, src('tri.py')])]:
     for m in ('rien', 'main', 'fourni'): C[nom, m] = base + [m]
 C['LGP', 'rien'] = [lgp, d + r'\sans_tri.last']; C['LGP', 'main'] = [lgp, src('tri.last')]
-for nom, f in (('LGP sans_saut_sort', 'sans_saut_sort.last'), ('LGP timsort', 'fusion.last')): C[nom, 'rien'] = [lgp, os.path.join(d, 'sans_' + f)]; C[nom, 'fourni'] = [lgp, src(f)]
+for nom, f in (('LGP notimesorted', 'notimesorted.last'), ('LGP timsorted', 'fusion.last')): C[nom, 'rien'] = [lgp, os.path.join(d, 'sans_' + f)]; C[nom, 'fourni'] = [lgp, src(f)]
 sans = lambda c: (c[0], 'rien')  # le même programme, sans l'appel au tri
 
 k = ctypes.windll.kernel32; k.GetCurrentProcess.restype = ctypes.c_void_p  # un seul cœur rapide, en priorité haute
@@ -66,4 +66,4 @@ for m, titre in (('main', 'MÊME QUICKSORT ÉCRIT À LA MAIN'), ('fourni', 'TRI 
     for t, c in L:
         print(f'  {c[0]:20}{t:9.1f} ms   x{t / mieux:6.2f}   horloge interne {horloge(c):9.1f} ms   (le plus rapide {min(T[c]) - min(T[sans(c)]):.1f} ms, écart entre tours {statistics.pstdev(T[c]):.1f})')
 print('\nHors tri (démarrage, remplissage, contrôle) :', ', '.join(f'{c[0]} {M[c]:.0f} ms' for c in C if c[1] == 'rien'))
-print('Preuve de la bibliothèque, à chaque lancement et sur un seul cœur, non comptée ci-dessus :', ', '.join(f"{n} {M[n, 'rien'] - M['LGP', 'rien']:.0f} ms" for n in ('LGP sans_saut_sort', 'LGP timsort')))
+print('Preuve de la bibliothèque, à chaque lancement et sur un seul cœur, non comptée ci-dessus :', ', '.join(f"{n} {M[n, 'rien'] - M['LGP', 'rien']:.0f} ms" for n in ('LGP notimesorted', 'LGP timsorted')))

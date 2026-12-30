@@ -7,11 +7,11 @@ quicksort,C++,C++,268.4
 quicksort,Java,Java,325.3
 quicksort,Kova,Kova,352.1
 tri_fourni,"Rust, sort_unstable",Rust,55.6
-tri_fourni,"LGP, biblio.sans_saut_sort",LGP sans_saut_sort,89.3
+tri_fourni,"LGP, biblio.notimesorted",LGP notimesorted,89.3
 tri_fourni,"Kova, sort",Kova,141.1
 tri_fourni,"Java, Arrays.sort",Java,289.9
 tri_fourni,"C++, std::sort",C++,294.6
-tri_fourni,"LGP, biblio.timsort",LGP timsort,314.8
+tri_fourni,"LGP, biblio.timsorted",LGP timsorted,314.8
 tri_fourni,"C, qsort",C,436.2
 tri_fourni,"Python, list.sort",Python,1083.4
 programmes,Boucle de calcul,LGP,238.7

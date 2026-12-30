@@ -1,4 +1,4 @@
-# Tri fusion adaptatif et itératif, inspiré de timsort. Pour s'en servir : `using biblio.timsort`, puis `trie(&mut v)`.
+# Tri fusion adaptatif et itératif, inspiré de timsort. Pour s'en servir : `using biblio.timsorted`, puis `trie(&mut v)`.
 #
 # Il repère les suites déjà triées et les fusionne deux à deux : une liste presque triée, ou faite de plusieurs listes
 # triées mises bout à bout, se trie donc bien plus vite qu'une liste au hasard. Il réserve une mémoire de travail de la

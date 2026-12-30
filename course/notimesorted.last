@@ -1,5 +1,5 @@
 # Le même travail que tri.last, avec le quicksort sans saut de la bibliothèque.
-using biblio.sans_saut_sort
+using biblio.notimesorted
 
 func main() {
   val n = 5000000

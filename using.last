@@ -1,5 +1,5 @@
-# Se servir d'une bibliothèque externe : biblio/timsort.last. Lancer : lgp using.last
-using biblio.timsort
+# Se servir d'une bibliothèque externe : biblio/timsorted.last. Lancer : lgp using.last
+using biblio.timsorted
 
 func main() {
   val notes = [15, 9, 12]

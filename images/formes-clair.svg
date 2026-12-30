@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 606" width="760" height="606" role="img" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14">
-<title>Trier selon l&#x27;ordre de départ</title><desc>Au hasard : LGP sans_saut_sort 90,9 ms, LGP timsort 314,6 ms, Rust sort_unstable 54,3 ms, Rust sort 91,6 ms ; Presque triée : LGP sans_saut_sort 76,5 ms, LGP timsort 46,9 ms, Rust sort_unstable 54,0 ms, Rust sort 117,3 ms ; 10 listes triées bout à bout : LGP sans_saut_sort 55,5 ms, LGP timsort 18,1 ms, Rust sort_unstable 52,1 ms, Rust sort 39,9 ms ; Déjà triée : LGP sans_saut_sort 69,1 ms, LGP timsort 2,3 ms, Rust sort_unstable 1,7 ms, Rust sort 2,0 ms ; Triée à l&#x27;envers : LGP sans_saut_sort 70,5 ms, LGP timsort 4,0 ms, Rust sort_unstable 3,1 ms, Rust sort 3,4 ms</desc>
+<title>Trier selon l&#x27;ordre de départ</title><desc>Au hasard : LGP notimesorted 90,9 ms, LGP timsorted 314,6 ms, Rust sort_unstable 54,3 ms, Rust sort 91,6 ms ; Presque triée : LGP notimesorted 76,5 ms, LGP timsorted 46,9 ms, Rust sort_unstable 54,0 ms, Rust sort 117,3 ms ; 10 listes triées bout à bout : LGP notimesorted 55,5 ms, LGP timsorted 18,1 ms, Rust sort_unstable 52,1 ms, Rust sort 39,9 ms ; Déjà triée : LGP notimesorted 69,1 ms, LGP timsorted 2,3 ms, Rust sort_unstable 1,7 ms, Rust sort 2,0 ms ; Triée à l&#x27;envers : LGP notimesorted 70,5 ms, LGP timsorted 4,0 ms, Rust sort_unstable 3,1 ms, Rust sort 3,4 ms</desc>
 <rect width="760" height="606" rx="8" fill="#ffffff"/>
 <text x="20" y="32" font-size="18" font-weight="600" fill="#191919">Trier selon l&#x27;ordre de départ</text>
 <text x="20" y="54" font-size="13" fill="#666666">5 millions de nombres, en ms : plus court = plus rapide.</text>
@@ -49,8 +49,8 @@
 <path d="M200 566h1.1a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-1.1z" fill="#4d4d4d"/>
 <text x="213.1" y="581.0" fill="#191919">3,4 ms</text>
 <path d="M200 92V594" stroke="#c2c2c2"/>
-<rect x="20" y="70" width="12" height="12" rx="3" fill="#257de0"/><text x="38" y="81" fill="#666666">LGP sans_saut_sort</text>
-<rect x="188" y="70" width="12" height="12" rx="3" fill="#f47230"/><text x="206" y="81" fill="#666666">LGP timsort</text>
+<rect x="20" y="70" width="12" height="12" rx="3" fill="#257de0"/><text x="38" y="81" fill="#666666">LGP notimesorted</text>
+<rect x="174" y="70" width="12" height="12" rx="3" fill="#f47230"/><text x="192" y="81" fill="#666666">LGP timsorted</text>
 <rect x="307" y="70" width="12" height="12" rx="3" fill="#8c8c8c"/><text x="325" y="81" fill="#666666">Rust sort_unstable</text>
 <rect x="475" y="70" width="12" height="12" rx="3" fill="#4d4d4d"/><text x="493" y="81" fill="#666666">Rust sort</text>
 </svg>

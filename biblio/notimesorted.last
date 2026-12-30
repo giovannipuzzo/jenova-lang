@@ -1,11 +1,11 @@
-# Quicksort sans saut. Pour s'en servir : `using biblio.sans_saut_sort`, puis `trie_sans_saut(&mut v)`.
+# Quicksort sans saut. Pour s'en servir : `using biblio.notimesorted`, puis `trie_sans_saut(&mut v)`.
 #
 # Chaque nombre est échangé dans tous les cas, puis la limite entre petits et grands avance ou non. `if x < p { l = l + 1 }`
 # se compile sans saut : sur des nombres au hasard, le processeur n'a donc rien à deviner. Aucune mémoire de travail.
 #
 # Prouvé avant de lancer : le résultat est trié, aucun indice ne sort de la liste, rien ne déborde, et le tri finit.
 # Pas prouvé, faute de mot pour le dire en LGP : ce sont les mêmes éléments qu'au départ. Les tests le contrôlent.
-# Le temps n'est pas garanti : une liste faite exprès peut le rendre très lent. Avec `biblio.timsort`, cela n'arrive pas.
+# Le temps n'est pas garanti : une liste faite exprès peut le rendre très lent. Avec `biblio.timsorted`, cela n'arrive pas.
 
 func trie_sans_saut(v: &mut vec int)
   ensure v.len == old v.len

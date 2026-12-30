@@ -102,13 +102,13 @@ fn using_vrais_fichiers() {
 
 #[test]
 fn using_exemple() { // le programme montré dans le README, avec la vraie bibliothèque
-    accepte(&[("p.last", include_str!("using.last")), ("biblio/timsort.last", TIMSORT)], "1000 divisé par la plus haute : 66\n9 12 15\n");
-    refuse(&[("p.last", &include_str!("using.last").replace("  trie(v)\n", "")), ("biblio/timsort.last", TIMSORT)], "diviseur"); // sans le tri, la division n'est plus prouvée
+    accepte(&[("p.last", include_str!("using.last")), ("biblio/timsorted.last", TIMSORTED)], "1000 divisé par la plus haute : 66\n9 12 15\n");
+    refuse(&[("p.last", &include_str!("using.last").replace("  trie(v)\n", "")), ("biblio/timsorted.last", TIMSORTED)], "diviseur"); // sans le tri, la division n'est plus prouvée
 }
 
-// ── biblio/timsort.last et biblio/sans_saut_sort.last ──
-const TIMSORT: &str = include_str!("biblio/timsort.last");
-const SANS_SAUT: &str = include_str!("biblio/sans_saut_sort.last");
+// ── biblio/timsorted.last et biblio/notimesorted.last ──
+const TIMSORTED: &str = include_str!("biblio/timsorted.last");
+const NOTIMESORTED: &str = include_str!("biblio/notimesorted.last");
 fn liste(v: &[i64]) -> String { v.iter().map(|x| if *x == i64::MIN { "minint".into() } else { x.to_string() }).collect::<Vec<_>>().join(", ") }
 
 fn petites_listes(nom: &str, texte: &str, appel: &str) { // toutes les listes de 0 à 6 valeurs, à l'ordre près : ce sont les cas de l'insertion
@@ -125,9 +125,9 @@ fn petites_listes(nom: &str, texte: &str, appel: &str) { // toutes les listes de
     accepte(&[("p.last", &(src + "}")), (&format!("biblio/{nom}.last"), texte)], &attendu);
 }
 #[test]
-fn timsort_petites_listes() { petites_listes("timsort", TIMSORT, "trie") }
+fn timsorted_petites_listes() { petites_listes("timsorted", TIMSORTED, "trie") }
 #[test]
-fn sans_saut_petites_listes() { petites_listes("sans_saut_sort", SANS_SAUT, "trie_sans_saut") }
+fn notimesorted_petites_listes() { petites_listes("notimesorted", NOTIMESORTED, "trie_sans_saut") }
 
 fn formes() -> Vec<Vec<i64>> { // toutes les formes de listes, autour des seuils 16, 20 et 40 et au-delà
     let mut g = 0x9E37_79B9_7F4A_7C15u64;
@@ -153,32 +153,32 @@ fn comme_rust(tete: &str, appel: &str, biblio: &[(&str, &str)]) { // `appel` tri
 }
 
 #[test]
-fn timsort_comme_rust() { comme_rust("using biblio.timsort", "trie(v)", &[("biblio/timsort.last", TIMSORT)]) }
+fn timsorted_comme_rust() { comme_rust("using biblio.timsorted", "trie(v)", &[("biblio/timsorted.last", TIMSORTED)]) }
 
 #[test]
-fn sans_saut_comme_rust() { comme_rust("using biblio.sans_saut_sort", "trie_sans_saut(v)", &[("biblio/sans_saut_sort.last", SANS_SAUT)]) }
+fn notimesorted_comme_rust() { comme_rust("using biblio.notimesorted", "trie_sans_saut(v)", &[("biblio/notimesorted.last", NOTIMESORTED)]) }
 
 #[test]
 fn quicksort_de_la_course_comme_rust() { comme_rust(include_str!("course/tri.last").split("func main()").next().unwrap(), "val n = v.len tri(v, &0, &n)", &[]) }
 
 #[test]
 fn les_deux_tris_ensemble() { // des noms différents : un même programme peut se servir des deux
-    let p = |c: &str| format!("using biblio.timsort using biblio.sans_saut_sort func main() {{ val v = [5, 3, 9] val w = [8, 2, 4] trie(&mut v) trie_sans_saut(&mut w) {c} }}");
-    let b = [("biblio/timsort.last", TIMSORT), ("biblio/sans_saut_sort.last", SANS_SAUT)];
+    let p = |c: &str| format!("using biblio.timsorted using biblio.notimesorted func main() {{ val v = [5, 3, 9] val w = [8, 2, 4] trie(&mut v) trie_sans_saut(&mut w) {c} }}");
+    let b = [("biblio/timsorted.last", TIMSORTED), ("biblio/notimesorted.last", NOTIMESORTED)];
     accepte(&[&[("p.last", &p("if v[0] > v[2] or w[0] > w[1] or w[1] > w[2] { write 1 / 0 } write v[0], v[1], v[2], w[0], w[1], w[2]")[..])], &b[..]].concat(), "359248");
     refuse(&[&[("p.last", &p("if v[0] > w[0] { write 1 / 0 }")[..])], &b[..]].concat(), "diviseur");
 }
 
 #[test]
-fn timsort_preuve_utile() {
+fn timsorted_preuve_utile() {
     // ce que le contrat promet sert à l'appelant : la première case est la plus petite des deux
-    let p = |c: &str| format!("using biblio.timsort func main() {{ val v = [5, 3, 9] trie(&mut v) {c} }}");
-    accepte(&[("p.last", &p("if v[0] > v[1] or v[1] > v[2] or v[0] > v[2] { write 1 / 0 } write v[0], v[1], v[2]")), ("biblio/timsort.last", TIMSORT)], "359");
-    refuse(&[("p.last", &p("if v[0] == v[1] { write 1 / 0 }")), ("biblio/timsort.last", TIMSORT)], "diviseur");
+    let p = |c: &str| format!("using biblio.timsorted func main() {{ val v = [5, 3, 9] trie(&mut v) {c} }}");
+    accepte(&[("p.last", &p("if v[0] > v[1] or v[1] > v[2] or v[0] > v[2] { write 1 / 0 } write v[0], v[1], v[2]")), ("biblio/timsorted.last", TIMSORTED)], "359");
+    refuse(&[("p.last", &p("if v[0] == v[1] { write 1 / 0 }")), ("biblio/timsorted.last", TIMSORTED)], "diviseur");
 }
 
 #[test]
-fn timsort_sabote() { // chaque erreur glissée dans la bibliothèque doit être refusée avant de lancer quoi que ce soit
+fn timsorted_sabote() { // chaque erreur glissée dans la bibliothèque doit être refusée avant de lancer quoi que ce soit
     let erreurs = [
         ("v[j] < t[i] { v[o]", "v[j] > t[i] { v[o]"), ("if j < b^ and v[j] < t[i]", "if v[j] < t[i]"), ("v[j] < t[i] { v[o] = v[j] j = j + 1 }", "v[j] < t[i] { v[o] = v[j] j = j + 2 }"),
         ("else { v[o] = t[i] i = i + 1 }", "else { v[o] = t[i] }"), ("val o = a^ ", "val o = a^ + 1 "), ("t[j - 1] < v[i - 1]", "t[j - 1] > v[i - 1]"), ("if a^ < i and t[j - 1]", "if a^ <= i and t[j - 1]"),
@@ -189,11 +189,11 @@ fn timsort_sabote() { // chaque erreur glissée dans la bibliothèque doit être
         ("fusionne(v, &mut t, &g, &m, &b)", "fusionne(v, &mut t, &m, &g, &b)"), ("fusionne(v, &mut t, &g, &m, &b)", "fusionne(v, &mut t, &0, &m, &b)"), ("{ encore = 0 }", "{ }"), ("if b == n or p <= b - m", "if p <= b - m"),
         ("insere(v, &a, &b, &c) b = c", "b = c"), ("insere(v, &a, &b, &c) b = c", "insere(v, &0, &b, &c) b = c"), ("    push s, a\n", ""), ("  if b == n { ret }  ", "  if b > 1 { ret }  "), ("if n <= 20 { insere(v, &0, &b, &n) ret }", "if n <= 20 { ret }"),
     ];
-    sabote("timsort", TIMSORT, "trie", &erreurs);
+    sabote("timsorted", TIMSORTED, "trie", &erreurs);
 }
 #[test]
-fn sans_saut_sabote() {
-    sabote("sans_saut_sort", SANS_SAUT, "trie_sans_saut", &[
+fn notimesorted_sabote() {
+    sabote("notimesorted", NOTIMESORTED, "trie_sans_saut", &[
         ("    if x < p { l = l + 1 }", "    if x > p { l = l + 1 }"), ("    if x < p { l = l + 1 }", "    l = l + 1"), ("    if x < p { l = l + 1 }", "    if x < p { l = l + 2 }"), ("if x <= p { l = l + 1 }", "if x >= p { l = l + 1 }"), ("if x <= p { l = l + 1 }", "l = l + 1"),
         ("    v[l] = x\n    if x < p", "    if x < p"), ("    v[i] = v[l]\n    v[l] = x\n    if x < p", "    v[l] = x\n    if x < p"), ("    if x < p { l = l + 1 }\n    i = i + 1", "    if x < p { l = l + 1 }"), ("  swap v[a^], v[l - 1]\n", ""), ("  swap v[a^], v[l - 1]\n", "  if l < b^ { swap v[a^], v[l] }\n"),
         ("if l == a^ + 1 {", "if l == a^ + 2 {"), ("tranche(v, a, &(l - 1), bas, &p)", "tranche(v, a, &l, bas, &p)"), ("tranche(v, a, &(l - 1), bas, &p)", "tranche(v, a, &(l - 2), bas, &p)"), ("tranche(v, a, &(l - 1), bas, &p)", "tranche(v, a, &(l - 1), bas, bas)"), (" else { tranche(v, a, &(l - 1), bas, &p) }", ""),
@@ -213,9 +213,9 @@ fn sabote(nom: &str, texte: &str, appel: &str, erreurs: &[(&str, &str)]) {
 }
 
 #[test]
-fn timsort_premiere_erreur() { // les preuves longues se partagent les cœurs : l'erreur montrée reste la première du source, à chaque fois
-    let deux = TIMSORT.replace("{ m = pop s fusionne(v, &mut t, &g, &m, &b) }", "{ m = pop s }").replace("j = j - 1 v[o] = t[j]", "j = j - 1");
-    assert_eq!(TIMSORT.lines().zip(deux.lines()).filter(|(a, b)| a != b).count(), 2, "les deux sabotages doivent avoir eu lieu");
-    let premiere = 1 + TIMSORT[..TIMSORT.find("while encore == 1").unwrap()].matches('\n').count();
-    for _ in 0..5 { refuse(&[("p.last", "using biblio.timsort func main() { val v = [2, 1] trie(&mut v) }"), ("biblio/timsort.last", &deux)], &format!("dans biblio/timsort.last, ligne {premiere},")) }
+fn timsorted_premiere_erreur() { // les preuves longues se partagent les cœurs : l'erreur montrée reste la première du source, à chaque fois
+    let deux = TIMSORTED.replace("{ m = pop s fusionne(v, &mut t, &g, &m, &b) }", "{ m = pop s }").replace("j = j - 1 v[o] = t[j]", "j = j - 1");
+    assert_eq!(TIMSORTED.lines().zip(deux.lines()).filter(|(a, b)| a != b).count(), 2, "les deux sabotages doivent avoir eu lieu");
+    let premiere = 1 + TIMSORTED[..TIMSORTED.find("while encore == 1").unwrap()].matches('\n').count();
+    for _ in 0..5 { refuse(&[("p.last", "using biblio.timsorted func main() { val v = [2, 1] trie(&mut v) }"), ("biblio/timsorted.last", &deux)], &format!("dans biblio/timsorted.last, ligne {premiere},")) }
 }
