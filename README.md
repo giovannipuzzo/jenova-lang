@@ -284,6 +284,8 @@ Il y a 68 tests. Certains fabriquent des programmes au hasard et essaient toutes
 
 ## Le nom
 
-C'est un hommage à Jénova, du jeu *Final Fantasy VII*. Ce projet personnel n'a aucun lien avec les auteurs ni les éditeurs du jeu, ni avec [Projekt J.E.N.O.V.A](https://github.com/Jenova-Framework/J.E.N.O.V.A), un outil pour écrire du C++ dans le moteur de jeu Godot.
+C'est un hommage à Jénova, du jeu *Final Fantasy VII*. Le nom vient aussi de « Giova », comme on appelle souvent Giovanni en Sicile : c'est le prénom derrière ce langage.
+
+Ce projet personnel n'a aucun lien avec les auteurs ni les éditeurs du jeu, ni avec [Projekt J.E.N.O.V.A](https://github.com/Jenova-Framework/J.E.N.O.V.A), un outil pour écrire du C++ dans le moteur de jeu Godot.
 
 Jusqu'au 30 décembre 2026, le langage s'appelait Last Galerian Program (LGP) et ses fichiers finissaient en `.last`.
