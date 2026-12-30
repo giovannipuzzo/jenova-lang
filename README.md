@@ -76,13 +76,16 @@ La colonne C et C++ décrit le langage seul. Des outils séparés, comme Frama-C
 
 ## Performances
 
-Mesures des 28 et 30 décembre 2026. Dans tous les graphiques, plus la barre est courte, plus c'est rapide.
+Mesures des 28 et 30 décembre 2026. Deux courses différentes, à ne pas mélanger :
 
-### Le même quicksort dans chaque langage
+- **Même quicksort, écrit à la main :** tous les langages suivent le même algorithme. On compare les langages.
+- **Tri fourni :** chacun utilise le tri qu'il a déjà. On compare ce qu'on obtient dans la vraie vie.
+
+### Même quicksort, écrit à la main
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/quicksort-sombre.svg">
-  <img alt="Même quicksort écrit à la main, 5 millions de nombres : C 248,9 ms, Rust 253,7 ms, LGP 257,8 ms, Kova sans contrôles 266,6 ms, C++ 268,4 ms, Java 325,3 ms, Kova 352,1 ms" src="images/quicksort-clair.svg">
+  <img alt="Même quicksort, écrit à la main, 5 millions de nombres : C 248,9 ms, Rust 253,7 ms, LGP 257,8 ms, Kova sans contrôles 266,6 ms, C++ 268,4 ms, Java 325,3 ms, Kova 352,1 ms, Python 5 054,2 ms" src="images/quicksort-clair.svg">
 </picture>
 
 LGP est à 4 % de C et à 2 % de Rust. En plus, il a prouvé avant de lancer que le tri ne sort jamais du tableau, ne déborde pas et se termine. Pour ce quicksort, il ne prouve pas que le résultat est trié : cela, c'est contrôlé en comparant les résultats de tous les langages.
@@ -91,48 +94,54 @@ LGP est à 4 % de C et à 2 % de Rust. En plus, il a prouvé avant de lancer que
 
 Java met 26 % de temps de plus que LGP. Lui aussi vérifie les indices pendant l'exécution, et il compile le programme pendant qu'il tourne.
 
-### Cinq autres programmes
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/programmes-sombre.svg">
-  <img alt="LGP puis Rust : boucle de calcul 238,7 et 251,7 ms ; nombres premiers 479,4 et 467,9 ms ; produit de matrices 303,3 et 299,8 ms ; push et pop 75,9 et 64,3 ms ; Fibonacci récursif 187,7 et 125,9 ms" src="images/programmes-clair.svg">
-</picture>
-
-LGP gagne sur un programme et perd sur quatre, de 1 % pour le produit de matrices à 49 % pour Fibonacci. Son temps comprend les preuves et la production du code machine.
-
-### Le tri fourni avec chaque langage
+### Tri fourni
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/tri_fourni-sombre.svg">
-  <img alt="Tri fourni, 5 millions de nombres : Rust 55,6 ms, LGP biblio.notimesorted 89,3 ms, Kova 141,1 ms, Java 289,9 ms, C++ 294,6 ms, LGP biblio.timsorted 314,8 ms, C 436,2 ms, Python 1 083,4 ms" src="images/tri_fourni-clair.svg">
+  <img alt="Tri fourni, 5 millions de nombres : Rust sort_unstable 55,6 ms, LGP biblio.notimesorted 89,3 ms, Kova sort 141,1 ms, Java Arrays.sort 289,9 ms, C++ std::sort 294,6 ms, LGP biblio.timsorted 314,8 ms, C qsort 436,2 ms, Python list.sort 1 083,4 ms" src="images/tri_fourni-clair.svg">
 </picture>
 
-Dans la vraie vie, on utilise le tri fourni. LGP en a deux, écrits en LGP dans [ses bibliothèques](#les-deux-tris-de-lgp). Sur des nombres au hasard, `notimesorted` est 1,6 fois plus rapide que le tri de Kova et 3,2 fois plus que celui de Java, mais celui de Rust le bat de 1,6 fois. `timsorted` arrive juste derrière C++.
+LGP a deux tris, écrits en LGP dans [ses bibliothèques](#les-deux-tris-de-lgp). Sur des nombres au hasard, `notimesorted` est 1,6 fois plus rapide que le tri de Kova et 3,2 fois plus que celui de Java, mais celui de Rust le bat de 1,6 fois. `timsorted` arrive juste derrière C++.
 
 Le graphique ne compte pas la preuve de la bibliothèque, refaite à chaque lancement : environ 0,2 s. En la comptant, `notimesorted` serait au niveau de Java et de C++, et `timsorted` passerait derrière C.
 
 ### Les deux tris de LGP
 
-La vitesse d'un tri dépend beaucoup de l'ordre de départ, et ces deux-là se complètent.
+La vitesse d'un tri dépend beaucoup de l'ordre de départ, et ces deux-là se complètent. En gras, le plus rapide :
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="images/formes-sombre.svg">
-  <img alt="LGP notimesorted, LGP timsorted, Rust sort_unstable, Rust sort. Au hasard : 90,9, 314,6, 54,3 et 91,6 ms. Presque triée : 76,5, 46,9, 54,0 et 117,3 ms. 10 listes triées bout à bout : 55,5, 18,1, 52,1 et 39,9 ms. Déjà triée : 69,1, 2,3, 1,7 et 2,0 ms. Triée à l'envers : 70,5, 4,0, 3,1 et 3,4 ms" src="images/formes-clair.svg">
-</picture>
+| 5 millions de nombres | LGP `notimesorted` | LGP `timsorted` | Rust `sort_unstable` | Rust `sort` |
+|---|--:|--:|--:|--:|
+| Au hasard | 90,9 ms | 314,6 ms | **54,3 ms** | 91,6 ms |
+| Presque triée | 76,5 ms | **46,9 ms** | 54,0 ms | 117,3 ms |
+| 10 listes triées bout à bout | 55,5 ms | **18,1 ms** | 52,1 ms | 39,9 ms |
+| Déjà triée | 69,1 ms | 2,3 ms | **1,7 ms** | 2,0 ms |
+| Triée à l'envers | 70,5 ms | 4,0 ms | **3,1 ms** | 3,4 ms |
 
 - **[`notimesorted`](biblio/notimesorted.last)** est un quicksort pour les listes en désordre. Il déplace chaque nombre sans se demander s'il le faut : le processeur n'a rien à deviner, donc jamais à recommencer.
 - **[`timsorted`](biblio/timsorted.last)** est un tri fusion inspiré de [timsort](https://fr.wikipedia.org/wiki/Timsort). Il repère les parties déjà triées et les fusionne. C'est le plus rapide des quatre sur une liste presque triée ou faite de plusieurs listes triées, et le plus lent au hasard.
 
 « Presque triée » veut dire ici qu'un nombre sur mille n'est pas à sa place. Ces temps sont ceux de l'exécution seule.
 
+### Cinq autres programmes
+
+| Programme entier | LGP | Rust |
+|---|--:|--:|
+| Boucle de calcul | **238,7 ms** | 251,7 ms |
+| Nombres premiers | 479,4 ms | **467,9 ms** |
+| Produit de matrices | 303,3 ms | **299,8 ms** |
+| Push et pop | 75,9 ms | **64,3 ms** |
+| Fibonacci récursif | 187,7 ms | **125,9 ms** |
+
+LGP gagne sur un programme et perd sur quatre, de 1 % pour le produit de matrices à 49 % pour Fibonacci. Son temps comprend les preuves et la production du code machine.
+
 ### Conditions
 
 - **Machine :** Intel Core i9-14900KF, Windows 11. Tout tourne sur un seul cœur, sauf Java.
 - **Compilateurs :** MSVC 14.51 (`/O2`) pour C et C++, rustc 1.100.1 (`opt-level=3`), Kova 0.3.1 (`--release`), Java 21.0.8 (OpenJDK de Microsoft, réglages d'origine), Python 3.15.2. GCC, Clang et les Java plus récents n'ont pas été essayés et pourraient donner d'autres temps.
-- **Méthode :** médiane de 11 passages (3 pour Python, 9 pour le dernier graphique), mêmes données et même résultat exigé partout. Le temps des deux bibliothèques de LGP est celui de l'exécution, affiché par `lgp`.
+- **Méthode :** médiane de 11 passages (3 pour Python, 9 pour le tableau des deux tris de LGP), mêmes données et même résultat exigé partout. Le temps des deux bibliothèques de LGP est celui de l'exécution, affiché par `lgp`.
 - **Java :** il compile à côté du programme pendant que le tri tourne, d'où ses autres cœurs. Limité à un seul, il mettrait 341 ms au lieu de 325 pour le quicksort et 328 ms au lieu de 290 pour `Arrays.sort`. Quand le même programme trie plusieurs listes de suite, `Arrays.sort` descend vers 255 ms.
 - **Écriture en Kova :** cinq variantes du même quicksort ont été essayées. Elles vont de 323 à 351 ms avec tous les contrôles, et de 266 à 307 ms sans. Le graphique montre la traduction la plus directe.
-- **Portée :** un seul ordinateur et des nombres au hasard. Seul le dernier graphique essaie d'autres ordres de départ.
+- **Portée :** un seul ordinateur et des nombres au hasard. Seul le tableau des deux tris de LGP essaie d'autres ordres de départ.
 
 Pour refaire les mesures sous Windows, avec Python et Visual Studio installés (Kova et Java sont mesurés s'ils sont présents) :
 
@@ -142,7 +151,7 @@ python course\autres\autres.py
 python course\formes.py
 ```
 
-Les relevés sont dans [`course/resultats.csv`](course/resultats.csv) et [`course/formes.csv`](course/formes.csv), et [`course/graphiques.py`](course/graphiques.py) en tire les images.
+Les relevés sont dans [`course/resultats.csv`](course/resultats.csv) et [`course/formes.csv`](course/formes.csv), et [`course/graphiques.py`](course/graphiques.py) en tire les deux graphiques.
 
 ## Essayer
 

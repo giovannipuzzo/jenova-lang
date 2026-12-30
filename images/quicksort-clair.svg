@@ -1,28 +1,31 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 320" width="760" height="320" role="img" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14">
-<title>Le même quicksort, écrit à la main</title><desc>C : 248,9 ms ; Rust : 253,7 ms ; LGP : 257,8 ms ; Kova, sans contrôles : 266,6 ms ; C++ : 268,4 ms ; Java : 325,3 ms ; Kova : 352,1 ms</desc>
-<rect width="760" height="320" rx="8" fill="#ffffff"/>
-<text x="20" y="32" font-size="18" font-weight="600" fill="#191919">Le même quicksort, écrit à la main</text>
-<text x="20" y="54" font-size="13" fill="#666666">5 millions de nombres, en ms : plus court = plus rapide. Python, 5 054 ms, sortirait du cadre.</text>
-<text x="188" y="91.0" text-anchor="end" fill="#191919">C</text>
-<path d="M200 76h328.2a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-328.2z" fill="#8c8c8c"/>
-<text x="540.2" y="91.0" fill="#191919">248,9 ms</text>
-<text x="188" y="125.0" text-anchor="end" fill="#191919">Rust</text>
-<path d="M200 110h334.7a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-334.7z" fill="#8c8c8c"/>
-<text x="546.7" y="125.0" fill="#191919">253,7 ms</text>
-<text x="188" y="159.0" text-anchor="end" fill="#191919" font-weight="600">LGP</text>
-<path d="M200 144h340.1a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-340.1z" fill="#257de0"/>
-<text x="552.1" y="159.0" fill="#191919" font-weight="600">257,8 ms</text>
-<text x="188" y="193.0" text-anchor="end" fill="#191919">Kova, sans contrôles</text>
-<path d="M200 178h351.9a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-351.9z" fill="#8c8c8c"/>
-<text x="563.9" y="193.0" fill="#191919">266,6 ms</text>
-<text x="188" y="227.0" text-anchor="end" fill="#191919">C++</text>
-<path d="M200 212h354.3a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-354.3z" fill="#8c8c8c"/>
-<text x="566.3" y="227.0" fill="#191919">268,4 ms</text>
-<text x="188" y="261.0" text-anchor="end" fill="#191919">Java</text>
-<path d="M200 246h430.2a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-430.2z" fill="#8c8c8c"/>
-<text x="642.2" y="261.0" fill="#191919">325,3 ms</text>
-<text x="188" y="295.0" text-anchor="end" fill="#191919">Kova</text>
-<path d="M200 280h466.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-466.0z" fill="#8c8c8c"/>
-<text x="678.0" y="295.0" fill="#191919">352,1 ms</text>
-<path d="M200 68V308" stroke="#c2c2c2"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 386" width="760" height="386" role="img" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14">
+<title>Même quicksort, écrit à la main</title><desc>C : 248,9 ms ; Rust : 253,7 ms ; LGP : 257,8 ms ; Kova, sans contrôles : 266,6 ms ; C++ : 268,4 ms ; Java : 325,3 ms ; Kova : 352,1 ms ; Python : 5 054,2 ms</desc>
+<rect width="760" height="386" rx="8" fill="#ffffff"/>
+<text x="20" y="32" font-size="18" font-weight="600" fill="#191919">Même quicksort, écrit à la main</text>
+<text x="20" y="54" fill="#666666">Le même algorithme partout : seul le langage change.</text>
+<path d="M200 72V346" stroke="#c2c2c2"/>
+<text x="188" y="95" text-anchor="end" fill="#191919">C</text>
+<path d="M200 80h328.2a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-328.2z" fill="#8c8c8c"/>
+<text x="540.2" y="95" fill="#191919">248,9 ms</text>
+<text x="188" y="129" text-anchor="end" fill="#191919">Rust</text>
+<path d="M200 114h334.7a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-334.7z" fill="#8c8c8c"/>
+<text x="546.7" y="129" fill="#191919">253,7 ms</text>
+<text x="188" y="163" text-anchor="end" fill="#191919" font-weight="600">LGP</text>
+<path d="M200 148h340.1a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-340.1z" fill="#257de0"/>
+<text x="552.1" y="163" fill="#191919" font-weight="600">257,8 ms</text>
+<text x="188" y="197" text-anchor="end" fill="#191919">Kova, sans contrôles</text>
+<path d="M200 182h351.9a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-351.9z" fill="#8c8c8c"/>
+<text x="563.9" y="197" fill="#191919">266,6 ms</text>
+<text x="188" y="231" text-anchor="end" fill="#191919">C++</text>
+<path d="M200 216h354.3a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-354.3z" fill="#8c8c8c"/>
+<text x="566.3" y="231" fill="#191919">268,4 ms</text>
+<text x="188" y="265" text-anchor="end" fill="#191919">Java</text>
+<path d="M200 250h430.2a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-430.2z" fill="#8c8c8c"/>
+<text x="642.2" y="265" fill="#191919">325,3 ms</text>
+<text x="188" y="299" text-anchor="end" fill="#191919">Kova</text>
+<path d="M200 284h466.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-466.0z" fill="#8c8c8c"/>
+<text x="678.0" y="299" fill="#191919">352,1 ms</text>
+<text x="188" y="333" text-anchor="end" fill="#191919">Python</text>
+<text x="208" y="333" fill="#191919">5 054,2 ms<tspan fill="#666666"> : barre trop longue pour ce graphique</tspan></text>
+<text x="20" y="372" font-size="12" fill="#666666">5 millions de nombres au hasard, en millisecondes. Plus la barre est courte, plus c&#x27;est rapide.</text>
 </svg>

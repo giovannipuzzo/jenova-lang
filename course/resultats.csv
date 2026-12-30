@@ -6,6 +6,7 @@ quicksort,"Kova, sans contrôles",Kova,266.6
 quicksort,C++,C++,268.4
 quicksort,Java,Java,325.3
 quicksort,Kova,Kova,352.1
+quicksort,Python,Python,5054.2
 tri_fourni,"Rust, sort_unstable",Rust,55.6
 tri_fourni,"LGP, biblio.notimesorted",LGP notimesorted,89.3
 tri_fourni,"Kova, sort",Kova,141.1
