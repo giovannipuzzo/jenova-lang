@@ -15,13 +15,13 @@ tri_fourni,"C++, std::sort",C++,294.6
 tri_fourni,"LGP, biblio.timsorted",LGP timsorted,314.8
 tri_fourni,"C, qsort",C,436.2
 tri_fourni,"Python, list.sort",Python,1083.4
-programmes,Boucle de calcul,LGP,238.7
-programmes,Boucle de calcul,Rust,251.7
-programmes,Nombres premiers,LGP,479.4
-programmes,Nombres premiers,Rust,467.9
-programmes,Produit de matrices,LGP,303.3
-programmes,Produit de matrices,Rust,299.8
-programmes,push et pop,LGP,75.9
-programmes,push et pop,Rust,64.3
-programmes,Fibonacci récursif,LGP,187.7
-programmes,Fibonacci récursif,Rust,125.9
+programmes,Boucle de calcul,LGP,238.0
+programmes,Boucle de calcul,Rust,250.9
+programmes,Nombres premiers,LGP,457.7
+programmes,Nombres premiers,Rust,456.7
+programmes,Produit de matrices,LGP,300.9
+programmes,Produit de matrices,Rust,300.8
+programmes,push et pop,LGP,75.3
+programmes,push et pop,Rust,64.8
+programmes,Fibonacci récursif,LGP,186.6
+programmes,Fibonacci récursif,Rust,126.4
