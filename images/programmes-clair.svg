@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 422" width="760" height="422" role="img" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14">
-<title>Cinq autres programmes</title><desc>Boucle de calcul : Jénova 238,0 ms, Rust 250,9 ms ; Nombres premiers : Jénova 457,7 ms, Rust 456,7 ms ; Produit de matrices : Jénova 300,9 ms, Rust 300,8 ms ; push et pop : Jénova 75,3 ms, Rust 64,8 ms ; Fibonacci récursif : Jénova 186,6 ms, Rust 126,4 ms</desc>
+<title>Cinq autres programmes</title><desc>Boucle de calcul : Jénova 235,2 ms, Rust 253,2 ms ; Nombres premiers : Jénova 455,1 ms, Rust 456,2 ms ; Produit de matrices : Jénova 292,3 ms, Rust 299,8 ms ; push et pop : Jénova 61,5 ms, Rust 64,7 ms ; Fibonacci récursif : Jénova 98,0 ms, Rust 124,7 ms</desc>
 <rect width="760" height="422" rx="8" fill="#ffffff"/>
 <text x="20" y="32" font-size="18" font-weight="600" fill="#191919">Cinq autres programmes</text>
 <text x="20" y="54" fill="#666666">Le même programme écrit en Jénova et en Rust.</text>
@@ -7,29 +7,29 @@
 <rect x="20" y="72" width="12" height="12" rx="3" fill="#257de0"/><text x="38" y="83" fill="#191919">Jénova</text>
 <rect x="108" y="72" width="12" height="12" rx="3" fill="#8c8c8c"/><text x="126" y="83" fill="#191919">Rust</text>
 <text x="213" y="134" text-anchor="end" fill="#191919">Boucle de calcul</text>
-<path d="M225 108h227.4a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-227.4z" fill="#257de0"/>
-<text x="464.4" y="123" fill="#191919">238,0 ms</text>
-<path d="M225 130h239.9a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-239.9z" fill="#8c8c8c"/>
-<text x="476.9" y="145" fill="#191919">250,9 ms</text>
+<path d="M225 108h225.4a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-225.4z" fill="#257de0"/>
+<text x="462.4" y="123" fill="#191919">235,2 ms</text>
+<path d="M225 130h243.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-243.0z" fill="#8c8c8c"/>
+<text x="480.0" y="145" fill="#191919">253,2 ms</text>
 <text x="213" y="190" text-anchor="end" fill="#191919">Nombres premiers</text>
-<path d="M225 164h441.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-441.0z" fill="#257de0"/>
-<text x="678.0" y="179" fill="#191919">457,7 ms</text>
-<path d="M225 186h440.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-440.0z" fill="#8c8c8c"/>
-<text x="677.0" y="201" fill="#191919">456,7 ms</text>
+<path d="M225 164h439.9a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-439.9z" fill="#257de0"/>
+<text x="676.9" y="179" fill="#191919">455,1 ms</text>
+<path d="M225 186h441.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-441.0z" fill="#8c8c8c"/>
+<text x="678.0" y="201" fill="#191919">456,2 ms</text>
 <text x="213" y="246" text-anchor="end" fill="#191919">Produit de matrices</text>
-<path d="M225 220h288.6a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-288.6z" fill="#257de0"/>
-<text x="525.6" y="235" fill="#191919">300,9 ms</text>
-<path d="M225 242h288.5a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-288.5z" fill="#8c8c8c"/>
-<text x="525.5" y="257" fill="#191919">300,8 ms</text>
+<path d="M225 220h281.1a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-281.1z" fill="#257de0"/>
+<text x="518.1" y="235" fill="#191919">292,3 ms</text>
+<path d="M225 242h288.4a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-288.4z" fill="#8c8c8c"/>
+<text x="525.4" y="257" fill="#191919">299,8 ms</text>
 <text x="213" y="302" text-anchor="end" fill="#191919">push et pop</text>
-<path d="M225 276h69.2a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-69.2z" fill="#257de0"/>
-<text x="306.2" y="291" fill="#191919">75,3 ms</text>
-<path d="M225 298h59.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-59.0z" fill="#8c8c8c"/>
-<text x="296.0" y="313" fill="#191919">64,8 ms</text>
+<path d="M225 276h56.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-56.0z" fill="#257de0"/>
+<text x="293.0" y="291" fill="#191919">61,5 ms</text>
+<path d="M225 298h59.1a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-59.1z" fill="#8c8c8c"/>
+<text x="296.1" y="313" fill="#191919">64,7 ms</text>
 <text x="213" y="358" text-anchor="end" fill="#191919">Fibonacci récursif</text>
-<path d="M225 332h177.4a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-177.4z" fill="#257de0"/>
-<text x="414.4" y="347" fill="#191919">186,6 ms</text>
-<path d="M225 354h118.9a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-118.9z" fill="#8c8c8c"/>
-<text x="355.9" y="369" fill="#191919">126,4 ms</text>
+<path d="M225 332h91.6a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-91.6z" fill="#257de0"/>
+<text x="328.6" y="347" fill="#191919">98,0 ms</text>
+<path d="M225 354h117.6a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-117.6z" fill="#8c8c8c"/>
+<text x="354.6" y="369" fill="#191919">124,7 ms</text>
 <text x="20" y="408" font-size="12" fill="#666666">Programme entier, en millisecondes, preuves de Jénova comprises. Plus la barre est courte, plus c&#x27;est rapide.</text>
 </svg>

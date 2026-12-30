@@ -276,12 +276,14 @@ impl Asm {
 // ───────────────────────────── Usages ─────────────────────────────
 // Ce que le code d'une fonction fait de chaque variable ; ce que disent les contrats ne compte pas, ils sont déjà prouvés.
 // Un usage dans une boucle pèse huit fois plus. `nu` : la variable même, ou l'écriture de ce qu'elle montre. `dedans` : à
-// travers elle. `relu` : fois où ce qu'elle montre a pu être remplacé.
+// travers elle. `relu` : fois où ce qu'elle montre a pu être remplacé. `adresse` : elle doit rester une adresse.
 #[derive(Default, Clone)]
-struct Usage { nu: u64, dedans: u64, relu: u64, sans_effet: u64, memoire: bool, pretee: bool, change: bool, posee: bool }
+struct Usage { nu: u64, dedans: u64, relu: u64, sans_effet: u64, adresse: bool, memoire: bool, pretee: bool, change: bool, posee: bool }
 #[derive(Clone, Copy, PartialEq)]
-enum Acces { Lire, Ecrire, Allonger, Preter, Confier, Emprunter } // Confier : `&mut` donné à un appel, donc rendu juste après ; Emprunter : `&mut` gardé
-struct Releve<'x, 'a> { a: &'x Arbre<'a>, valeur: &'x [Vec<bool>], u: Vec<Usage> }
+enum Acces { Lire, Ecrire, Allonger, Preter, Echanger, Confier, Emprunter } // Echanger : lu, puis écrit avec ce que l'appel rend. Confier : `&mut` donné à un appel, donc rendu juste après ; Emprunter : `&mut` gardé
+#[derive(Clone, Copy, PartialEq)]
+enum Passe { Valeur, Echange, Adresse } // comment un paramètre arrive : le mot qu'il montre ; ce mot, dont l'appel rend le dernier état ; son adresse
+struct Releve<'x, 'a> { a: &'x Arbre<'a>, passe: &'x [Vec<Passe>], u: Vec<Usage> }
 impl Releve<'_, '_> {
     fn pur(&self, e: Id) -> bool { match self.a.n[e as usize] { N::Int(_) | N::Bool(_) | N::Place(..) | N::Len(_) | N::Ref(_, _, 0) => true, N::Non(x) => self.pur(x), N::Bin(_, x, y) => self.pur(x) && self.pur(y), _ => false } }
     fn place(&mut self, id: Id, q: Acces, w: u64) {
@@ -290,11 +292,11 @@ impl Releve<'_, '_> {
         for p in c { if let Pas::Case(e) | Pas::Octet(e) = *p { self.visite(e, w) } }
         let u = &mut self.u[x as usize];
         match c.first() {
-            None => { u.nu += w; u.pretee |= q == Acces::Preter; u.memoire |= matches!(q, Acces::Confier | Acces::Emprunter); u.change |= q == Acces::Ecrire }
-            Some(Pas::Champ(_)) => { u.nu += w; u.memoire |= q != Acces::Lire && q != Acces::Ecrire }
+            None => { u.nu += if q == Acces::Echanger { 2 * w } else { w }; u.adresse = true; u.pretee |= q == Acces::Preter; u.memoire |= matches!(q, Acces::Confier | Acces::Emprunter); u.change |= matches!(q, Acces::Ecrire | Acces::Echanger) }
+            Some(Pas::Champ(_)) => { u.nu += w; u.memoire |= !matches!(q, Acces::Lire | Acces::Ecrire | Acces::Echanger) }
             Some(Pas::Deref(K::Ref | K::Mut)) if c.len() == 1 && q != Acces::Lire => {
-                u.nu += if q == Acces::Allonger { 1 } else { w };
-                match q { Acces::Ecrire | Acces::Confier => u.relu += w, Acces::Allonger => u.dedans += w, Acces::Emprunter => u.change = true, _ => {} }
+                u.nu += if q == Acces::Allonger { 1 } else { w }; u.adresse |= !matches!(q, Acces::Ecrire | Acces::Echanger);
+                match q { Acces::Ecrire | Acces::Confier => u.relu += w, Acces::Echanger => { u.dedans += w; u.relu += w } Acces::Allonger => u.dedans += w, Acces::Emprunter => u.change = true, _ => {} }
             }
             _ => u.dedans += w,
         }
@@ -328,40 +330,53 @@ impl Releve<'_, '_> {
             N::Append(l, v) => { for &x in a.liste(v) { self.visite(x, w) } self.place(l, Acces::Ecrire, w) }
             N::If(c, x, y) => for e in [c, x, y] { self.visite(e, w) },
             N::While(c, _, _, corps) => { let w = if w < 1 << 24 { 8 * w } else { w }; self.visite(c, w); self.visite(corps, w) }
-            N::Call(k, l, _) => for (i, &e) in a.liste(l).iter().enumerate() { self.argument(e, self.valeur[k as usize][i], w) },
+            N::Call(k, l, _) => for (i, &e) in a.liste(l).iter().enumerate() { self.argument(e, self.passe[k as usize][i], w) },
             N::Par(l) => for &x in a.liste(l) { self.visite(x, w) },
             N::Lock(x, l, corps) => { for y in [x - 1, x] { self.u[y as usize].posee = true } self.place(l, Acces::Lire, w); self.visite(corps, w) }
             _ => {}
         }
     }
-    fn argument(&mut self, e: Id, valeur: bool, w: u64) {
+    fn argument(&mut self, e: Id, passe: Passe, w: u64) {
         let a = self.a;
-        match a.n[e as usize] {
-            N::Ref(_, p, 0) if valeur => self.place(p, Acces::Lire, w),
-            N::Ref(_, _, avant) if valeur => {
+        match (a.n[e as usize], passe) {
+            (N::Ref(true, p, 0), Passe::Adresse) => self.place(p, Acces::Confier, w),
+            (N::Ref(_, p, 0), Passe::Valeur) => self.place(p, Acces::Lire, w),
+            (N::Ref(_, p, 0), Passe::Echange) => self.place(p, Acces::Echanger, w),
+            (N::Ref(_, _, avant), Passe::Valeur | Passe::Echange) => {
                 let N::Val(x, v) = a.n[avant as usize] else { unreachable!() };
                 if matches!(a.t[v as usize], Ty::Int | Ty::Bool) { self.visite(v, w) } else { self.u[x as usize].posee = true; self.visite(v, w); self.u[x as usize].nu += w }
             }
-            N::Place(x, l) if valeur && l.0 == l.1 => self.u[x as usize].dedans += w,
-            N::Place(x, l) if l.0 == l.1 => { let u = &mut self.u[x as usize]; u.nu += w; if let Ty::Un(K::Mut, _) = a.t[e as usize] { u.relu += w } }
-            N::Ref(true, p, 0) => self.place(p, Acces::Confier, w),
+            (N::Place(x, l), _) if l.0 == l.1 => {
+                let u = &mut self.u[x as usize];
+                if passe != Passe::Adresse { u.dedans += w }
+                if passe != Passe::Valeur { u.nu += w; if let Ty::Un(K::Mut, _) = a.t[e as usize] { u.relu += w } }
+                u.adresse |= passe == Passe::Adresse;
+            }
             _ => self.visite(e, w),
         }
     }
 }
 fn stable(t: T) -> bool { matches!(t, Ty::Int | Ty::Bool | Ty::Text | Ty::Un(K::Vec | K::Box | K::Rc | K::Arc | K::Ref, _)) } // tient en un mot, que rien ne change derrière une référence
-// Un paramètre `&X` ou `&mut X` dont le mot X est seulement lu se passe par valeur : l'adresse ne servirait à rien. On le
-// suppose de tous, puis on retire ceux qu'un usage contredit, jusqu'à ne plus rien retirer.
-fn par_valeur(g: &Prog) -> Vec<Vec<bool>> {
-    let mut v: Vec<Vec<bool>> = g.corps.iter().map(|a| a.tv[..a.params].iter().map(|t| matches!(t, Ty::Un(K::Ref | K::Mut, x) if stable(x))).collect()).collect();
+// Un paramètre `&X` ou `&mut X` dont le mot X est seulement lu se passe par valeur : l'adresse ne servirait à rien. Un
+// `&mut int` seulement lu et écrit aussi, et l'appel rend son dernier état : personne d'autre ne peut le regarder entre-temps.
+// On le suppose de tous, puis on retire ceux qu'un usage contredit, jusqu'à ne plus rien retirer.
+fn passages(g: &Prog) -> Vec<Vec<Passe>> {
+    let mut v: Vec<Vec<Passe>> = g.corps.iter().map(|a| a.tv[..a.params].iter().map(|t| if matches!(t, Ty::Un(K::Ref | K::Mut, x) if stable(x)) { Passe::Valeur } else { Passe::Adresse }).collect()).collect();
+    let mut en_par = vec![false; g.corps.len()]; // un thread ne rend rien : ses `&mut` restent des adresses
+    for a in &g.corps { for n in &a.n { if let N::Par(l) = *n { for &c in a.liste(l) { if let N::Call(k, ..) = a.n[c as usize] { en_par[k as usize] = true } } } } }
     loop {
         let mut encore = false;
         for (k, a) in g.corps.iter().enumerate() {
-            if !v[k].contains(&true) { continue }
-            let mut r = Releve { a, valeur: &v, u: vec![Usage::default(); a.noms.len()] };
+            if v[k].iter().all(|&p| p == Passe::Adresse) { continue }
+            let mut r = Releve { a, passe: &v, u: vec![Usage::default(); a.noms.len()] };
             r.visite(a.racine, 1);
-            let garde: Vec<bool> = r.u[..a.params].iter().map(|u| u.nu == 0 && !u.memoire && !u.pretee && !u.change).collect();
-            for (b, g) in v[k].iter_mut().zip(garde) { if *b && !g { *b = false; encore = true } }
+            let u = r.u;
+            for (x, p) in v[k].iter_mut().enumerate() {
+                let (avant, u) = (*p, &u[x]);
+                if *p == Passe::Valeur && (u.nu > 0 || u.memoire || u.pretee || u.change) { *p = Passe::Echange }
+                if *p == Passe::Echange && (u.adresse || en_par[k] || !matches!(a.tv[x], Ty::Un(K::Mut, Ty::Int | Ty::Bool))) { *p = Passe::Adresse }
+                encore |= *p != avant;
+            }
         }
         if !encore { return v }
     }
@@ -369,14 +384,19 @@ fn par_valeur(g: &Prog) -> Vec<Vec<bool>> {
 
 // ───────────────────────────── Traduction ─────────────────────────────
 const ARRET: u32 = u32::MAX;
+const PLEIN: u32 = 1 << 31; // une fonction, après sa sortie rapide
+const PAR_REGISTRE: usize = 4; // les premiers paramètres arrivent dans r8 à r11, les autres sur la pile. Un `Echange` repart d'où il est arrivé
+#[derive(Clone, Copy)]
+struct Rapide { n: usize, pousse: bool, tout: bool, court: bool } // sortie rapide : nombre d'instructions, si elle tente ensuite un `push`, si c'est la fonction entière, si elle vaut d'être recopiée chez l'appelant
 struct Gen<'a, 'g> {
-    g: &'g Prog<'a>, code: Vec<u8>, liens: Vec<(usize, u32)>, debuts: Vec<usize>, arret: usize, constantes: Vec<Box<[u64]>>, echec: Option<(Pos, String)>,
+    g: &'g Prog<'a>, code: Vec<u8>, liens: Vec<(usize, u32)>, debuts: Vec<usize>, pleins: Vec<usize>, rapides: HashMap<u32, Option<Rapide>>, arret: usize, constantes: Vec<Box<[u64]>>, echec: Option<(Pos, String)>,
     formes: Vec<Forme>, num_forme: HashMap<T, u32>, a_decrire: Vec<T>, tailles: HashMap<T, u32>, champs: HashMap<T, std::rc::Rc<[u32]>>,
     versions: Vec<(u32, Vec<T>)>, num_version: HashMap<(u32, Vec<T>), u32>, combien: HashMap<u32, u32>,
     // la fonction en cours
     // `ou` : la variable. `vu` : registre qui double ce que montre un paramètre. `chez` : où ranger une variable en registre quand on la prête.
     s: Asm, a: &'g Arbre<'a>, args: Vec<T>, tv: Vec<T>, ou: Vec<M>, vu: Vec<Option<u8>>, chez: Vec<Option<M>>, muette: Vec<bool>, k: usize, appelle: Vec<bool>, bas: i32, fond: i32, sortants: usize,
-    vivantes: Vec<u32>, garde: Option<M>, fin: u32, arrets: Vec<(u32, Pos)>, valeur: Vec<Vec<bool>>, avant_cadre: bool,
+    vivantes: Vec<u32>, garde: Option<M>, fin: u32, arrets: Vec<(u32, Pos)>, passe: Vec<Vec<Passe>>,
+    avant_cadre: bool, chez_appelant: bool, rang: usize, // rang : registres r8 à r11 occupés par des arguments
     debut: u32, tete: &'g [Id], finaux: Vec<Id>, change: Vec<bool>, // un appel à soi-même en toute fin de fonction revient au début
 }
 
@@ -456,20 +476,20 @@ impl<'a, 'g> Gen<'a, 'g> {
         }
         let N::Bloc(l, ..) = a.n[a.racine as usize] else { unreachable!() };
         let (tout, suite) = (a.liste(l), a.liste(l));
-        let rapide = self.sortie_rapide(suite);
+        let rapide = self.sortie_rapide(suite).map_or(0, |r| r.n);
         let avant = std::mem::take(&mut self.s);
         (self.debut, self.fin) = (self.s.etiquette(), self.s.etiquette());
         self.finaux = vec![]; for (i, &s) in suite.iter().enumerate() { self.cherche_finaux(s, i + 1 == suite.len()) }
         let suite; (self.tete, suite) = tout.split_at(rapide);
 
         // Les registres vont à ce qui sert le plus : variables d'un mot, et mots montrés par un paramètre. Deux variables jamais vivantes ensemble peuvent partager.
-        let mut u = Releve { a, valeur: &self.valeur, u: vec![Usage::default(); a.noms.len()] };
+        let mut u = Releve { a, passe: &self.passe, u: vec![Usage::default(); a.noms.len()] };
         for &s in suite { u.visite(s, 1) }
         let u = u.u;
         self.muette = (0..a.noms.len()).map(|x| x >= a.params && !u[x].posee && !u[x].memoire && !u[x].pretee && u[x].dedans == 0 && u[x].nu == u[x].sans_effet && !self.possede(self.tv[x])).collect();
         let mut ordre = vec![];
         for x in 0..a.noms.len() {
-            let montre = match self.tv[x] { Ty::Un(K::Ref | K::Mut, y) if x < a.params && !self.valeur[k as usize][x] && stable(y) && !u[x].change && !u[x].memoire => u[x].dedans.saturating_sub(u[x].relu), _ => 0 };
+            let montre = match self.tv[x] { Ty::Un(K::Ref | K::Mut, y) if x < a.params && !self.par_valeur(x as u32) && stable(y) && !u[x].change && !u[x].memoire => u[x].dedans.saturating_sub(u[x].relu), _ => 0 };
             if montre >= 3 { ordre.push((montre, x, true)) }
             let direct = u[x].nu + if montre >= 3 { 0 } else { u[x].dedans };
             let ici = u[x].memoire || u[x].pretee && matches!(self.tv[x], Ty::Un(K::Cell, _)) || matches!(self.tv[x], Ty::Struct(..) | Ty::Un(K::Refcell | K::Mutex, _));
@@ -479,7 +499,7 @@ impl<'a, 'g> Gen<'a, 'g> {
         let mut pris: [Vec<(Pos, Pos)>; 6] = Default::default();
         self.ou = vec![R(255); a.noms.len()]; self.vu = vec![None; a.noms.len()]; self.chez = vec![None; a.noms.len()];
         for (_, x, montre) in ordre {
-            let (d, f) = (debut[x], if self.possede(self.tv[x]) { Pos::MAX } else { a.dernier[x] });
+            let (d, f) = (debut[x], if self.possede(self.tv[x]) || self.echange(x as u32) { Pos::MAX } else { a.dernier[x] });
             if let Some(r) = (0..6).find(|&r| pris[r].iter().all(|&(x, y)| f < x || y < d)) { pris[r].push((d, f)); if montre { self.vu[x] = Some(GARDES[r]) } else { self.ou[x] = R(GARDES[r]) } }
         }
         for x in 0..a.noms.len() {
@@ -489,12 +509,16 @@ impl<'a, 'g> Gen<'a, 'g> {
             else if !self.muette[x] || u[x].posee { let n = self.mots(self.tv[x]); self.ou[x] = Mem(RBP, self.coin(n)) }
         }
         self.change = u.iter().map(|u| u.change || u.memoire).collect();
-        self.s.pose(self.debut); for &s in suite { self.instr(s) }
-        self.quitte(0);
-        self.s.pose(self.fin);
         let utiles: Vec<usize> = (0..6).filter(|&r| !pris[r].is_empty()).collect();
-        for &r in &utiles { self.s.charge(GARDES[r], Mem(RBP, -8 - 8 * r as i32)) }
-        self.s.charge(RSP, R(RBP)); self.s.c.extend([0x5D, 0xC3]); // pop rbp ; ret
+        self.s.pose(self.debut);
+        let derniere = suite.last().and_then(|&s| self.pour_finir(s));
+        for &s in &suite[..suite.len() - derniere.is_some() as usize] { self.instr(s) }
+        if let (Some(x), Some(&s)) = (derniere, suite.last()) { // ce que rend la fonction se calcule en dernier : sans passer par la pile
+            let m = std::mem::replace(&mut self.ou[x as usize], R(R8 + x as u8));
+            self.instr(s); self.sort_du_cadre(&utiles); self.ou[x as usize] = m;
+        } else { self.quitte(0) }
+        self.s.pose(self.fin);
+        if derniere.is_none() || self.s.refs.iter().any(|r| r.1 == self.fin) { self.sort_du_cadre(&utiles) }
         let pile = self.s.etiquette(); self.s.pose(pile);
         self.s.range_imm(Mem(R15, 24), PILE_MOTIF as i32); self.s.imm(RAX, a.pos[a.racine as usize] as i64);
         self.s.range(Mem(R15, 16), RAX); self.s.c.push(0xE9); self.s.fonction(ARRET);
@@ -514,27 +538,88 @@ impl<'a, 'g> Gen<'a, 'g> {
         for &r in &utiles { e.range(Mem(RBP, -8 - 8 * r as i32), GARDES[r]) }
         for x in 0..a.params {
             let argument = Mem(RBP, 48 + 8 * x as i32);
-            if let R(r) = self.ou[x] { e.charge(r, argument) }
-            if let Some(q) = self.vu[x] { let m = if let R(r) = self.ou[x] { Mem(r, 0) } else { e.charge(q, argument); Mem(q, 0) }; e.charge(q, m) }
+            let arrive = if x < PAR_REGISTRE { R(R8 + x as u8) } else { argument };
+            if let R(r) = self.ou[x] { e.charge(r, arrive) } else if let R(r) = arrive { e.range(argument, r) }
+            if let Some(q) = self.vu[x] { let m = if let R(r) = arrive { Mem(r, 0) } else { e.charge(q, argument); Mem(q, 0) }; e.charge(q, m) }
         }
         e.relie(); // `trou` est avant tout saut raccourci
         let ecart = (e.c.len() + self.s.etiq[pile as usize] - trou - 4) as i32; e.c[trou..trou + 4].copy_from_slice(&ecart.to_le_bytes());
         while self.code.len() % 16 != 0 { self.code.push(0xCC) }
-        self.debuts.push(self.code.len()); self.code.extend(&d.c); self.code.extend(&e.c);
+        self.debuts.push(self.code.len()); self.code.extend(&d.c); self.pleins.push(self.code.len()); self.code.extend(&e.c);
         let base = self.code.len();
         self.liens.extend(self.s.appels.iter().map(|&(p, v)| (p + base, v))); self.code.extend(&self.s.c);
     }
-    // Les premières instructions, si elles finissent par un `ret` et se passent de pile et de registres gardés, s'exécutent
-    // avant toute préparation : une fonction récursive s'arrête le plus souvent là. Rend leur nombre ; leur code est dans `s`.
-    fn sortie_rapide(&mut self, suite: &[Id]) -> usize {
+    fn sort_du_cadre(&mut self, utiles: &[usize]) {
+        for x in 0..self.a.params {
+            if !self.echange(x as u32) { continue }
+            if x < PAR_REGISTRE { self.s.charge(R8 + x as u8, self.ou[x]) } else if let R(r) = self.ou[x] { self.s.range(Mem(RBP, 48 + 8 * x as i32), r) }
+        }
+        for &r in utiles { self.s.charge(GARDES[r], Mem(RBP, -8 - 8 * r as i32)) }
+        self.s.charge(RSP, R(RBP)); self.s.c.extend([0x5D, 0xC3]); // pop rbp ; ret
+    }
+    // La dernière instruction ne fait-elle que donner sa valeur finale à un `Echange` rangé sur la pile, sans rien laisser à rendre ? Lequel ?
+    fn pour_finir(&mut self, s: Id) -> Option<u32> {
         let a = self.a;
+        let N::Set(l, e) = a.n[s as usize] else { return None };
+        let N::Place(x, _) = a.n[l as usize] else { unreachable!() };
+        let N::Bloc(l, ..) = a.n[a.racine as usize] else { unreachable!() };
+        if !self.echange(x) || x as usize >= PAR_REGISTRE || matches!(self.ou[x as usize], R(_)) { return None }
+        if a.liste(l).iter().any(|&s| if let N::Val(y, _) = a.n[s as usize] { self.possede(self.tv[y as usize]) } else { false }) { return None }
+        let mut u = Releve { a, passe: &self.passe, u: vec![Usage::default(); a.noms.len()] };
+        u.visite(e, 1); (u.u[x as usize].dedans == 0).then_some(x)
+    }
+    // Les premières instructions, si elles finissent par un `ret` et se passent de pile et de registres gardés, s'exécutent
+    // avant toute préparation : une fonction récursive s'arrête le plus souvent là. Une petite fonction tient même entière
+    // dans ce début. Et si le reste n'est qu'un `push`, il s'y fait aussi, sauf quand le `vec` est plein. Leur code est dans `s`.
+    fn sortie_rapide(&mut self, suite: &[Id]) -> Option<Rapide> {
         let n = suite.iter().take_while(|&&s| self.simple(s)).count();
-        let Some(n) = suite[..n].iter().rposition(|&s| self.sort(s)).map(|n| n + 1) else { return 0 };
-        self.ou = vec![R(255); a.noms.len()]; self.vu = vec![None; a.noms.len()]; self.chez = vec![None; a.noms.len()]; self.muette = vec![false; a.noms.len()];
-        for x in 0..a.params { self.ou[x] = Mem(RSP, 40 + 8 * x as i32) }
-        self.avant_cadre = true; for &s in &suite[..n] { self.instr(s) } self.avant_cadre = false;
-        if self.fond == -48 { return n }
-        (self.s, self.bas, self.fond) = (Asm::default(), -48, -48); 0 // il fallait de la place : tant pis
+        let tout = n == suite.len();
+        let pousse = n + 1 == suite.len() && matches!(self.a.n[suite[n] as usize], N::Push(l, e) if self.place_simple(l) && self.simple(e));
+        let retour = if tout { Some(n) } else { suite[..n].iter().rposition(|&s| self.sort(s)).map(|n| n + 1) };
+        for (n, pousse) in [pousse.then_some((n, true)), retour.map(|n| (n, false))].into_iter().flatten() {
+            let r = Rapide { n, pousse, tout, court: true };
+            self.sans_cadre(suite, r, 40); if tout { self.s.c.push(0xC3) }
+            if self.fond == -48 { return Some(Rapide { court: self.s.c.len() <= 80, ..r }) }
+            (self.s, self.bas, self.fond) = (Asm::default(), -48, -48); // il fallait de la place : tant pis
+        }
+        None
+    }
+    fn sans_cadre(&mut self, suite: &[Id], r: Rapide, base: i32) { // les paramètres sont encore là où l'appelant les a mis
+        let n = self.a.noms.len();
+        self.ou = vec![R(255); n]; self.vu = vec![None; n]; self.chez = vec![None; n]; self.muette = vec![false; n];
+        for x in 0..self.a.params { self.ou[x] = if x < PAR_REGISTRE { R(R8 + x as u8) } else { Mem(RSP, base + 8 * x as i32) } }
+        (self.avant_cadre, self.rang) = (true, self.a.params.min(PAR_REGISTRE));
+        for &s in &suite[..r.n] { self.instr(s) }
+        if r.pousse && let N::Push(l, e) = self.a.n[suite[r.n] as usize] {
+            let plein = self.s.etiquette();
+            let o = if let Some(o) = self.direct(e) { o } else { self.mot(e, 0); let c = self.garde(0); self.s.range(c, RAX); O::M(c) };
+            let m = self.lieu_vrai(l, 1); self.s.charge(RAX, m);
+            self.s.charge(RCX, Mem(RAX, 0)); self.s.calcul(CMP, RCX, Mem(RAX, 8)); self.s.saute_si(GE, plein);
+            self.charge(RDX, o); self.s.calcul_imm(ADD, Mem(RAX, 0), 1); self.s.range(M::X(RAX, RCX, 16), RDX);
+            self.retour(); self.s.pose(plein);
+        }
+        (self.avant_cadre, self.rang) = (false, 0);
+    }
+    fn retour(&mut self) { if self.chez_appelant { self.s.saute(self.fin) } else { self.s.c.push(0xC3) } } // sans cadre à défaire
+    // Appelle la fonction v, dont les arguments sont en place. Sa sortie rapide, si elle est courte, se fait ici même.
+    fn appel(&mut self, v: u32) {
+        let (k, args) = self.versions[v as usize].clone();
+        let a = &self.g.corps[k as usize];
+        let N::Bloc(l, ..) = a.n[a.racine as usize] else { unreachable!() };
+        let suite = a.liste(l);
+        let apres = self.s.etiquette();
+        // le temps de traduire ce morceau d'une autre fonction, celle d'ici attend
+        let tv = a.tv.iter().map(|t| subst(t, &args)).collect();
+        let ici = (std::mem::replace(&mut self.a, a), std::mem::replace(&mut self.k, k as usize), std::mem::replace(&mut self.args, args), std::mem::replace(&mut self.tv, tv), std::mem::take(&mut self.vivantes), self.garde.take(),
+            std::mem::take(&mut self.ou), std::mem::take(&mut self.vu), std::mem::take(&mut self.chez), std::mem::take(&mut self.muette), std::mem::replace(&mut self.fin, apres), self.bas, self.fond);
+        let rapide = if let Some(&r) = self.rapides.get(&v) { r } else {
+            let s = std::mem::take(&mut self.s); (self.bas, self.fond) = (-48, -48);
+            let r = self.sortie_rapide(suite); self.s = s; self.rapides.insert(v, r); r
+        }.filter(|r| r.court);
+        if let Some(r) = rapide { self.chez_appelant = true; self.sans_cadre(suite, r, 32); self.chez_appelant = false }
+        (self.a, self.k, self.args, self.tv, self.vivantes, self.garde, self.ou, self.vu, self.chez, self.muette, self.fin, self.bas, self.fond) = ici;
+        if !rapide.is_some_and(|r| r.tout) { self.s.c.push(0xE8); self.s.fonction(if rapide.is_some() { v | PLEIN } else { v }) }
+        self.s.pose(apres);
     }
     fn cherche_finaux(&mut self, s: Id, fin: bool) { // les appels à soi-même que rien ne suit
         let a = self.a;
@@ -547,9 +632,10 @@ impl<'a, 'g> Gen<'a, 'g> {
         }
     }
     fn sort(&self, s: Id) -> bool { match self.a.n[s as usize] { N::Ret => true, N::If(_, x, y) => self.sort(x) || y != 0 && self.sort(y), N::Bloc(l, ..) => self.a.liste(l).iter().any(|&s| self.sort(s)), _ => false } }
+    fn place_simple(&self, p: Id) -> bool { let N::Place(_, l) = self.a.n[p as usize] else { unreachable!() }; self.a.chemin(l).iter().all(|p| if let Pas::Case(e) | Pas::Octet(e) = *p { self.simple(e) } else { true }) }
     fn simple(&self, s: Id) -> bool {
         let a = self.a;
-        let place = |p: Id| { let N::Place(_, l) = a.n[p as usize] else { unreachable!() }; a.chemin(l).iter().all(|p| if let Pas::Case(e) | Pas::Octet(e) = *p { self.simple(e) } else { true }) };
+        let place = |p| self.place_simple(p);
         match a.n[s as usize] {
             N::Vide | N::Ret | N::Int(_) | N::Bool(_) => true,
             N::Non(x) => self.simple(x), N::Bin(_, x, y) => self.simple(x) && self.simple(y), // un texte, lui, n'est jamais simple : le comparer appelle une aide
@@ -570,12 +656,13 @@ impl<'a, 'g> Gen<'a, 'g> {
     fn depart(&self, x: u32, c: &'g [Pas], vrai: bool) -> (M, T, &'g [Pas]) {
         let (i, t) = (x as usize, self.tv[x as usize]);
         if let (Some((_, reste)), Ty::Un(K::Ref | K::Mut, u)) = (c.split_first(), t) {
-            if self.par_valeur(x) { assert!(!vrai || !reste.is_empty(), "écriture d'un paramètre passé par valeur"); return (self.ou[i], *u, reste) }
+            if self.par_valeur(x) { assert!(!vrai || !reste.is_empty() || self.echange(x), "écriture d'un paramètre passé par valeur"); return (self.ou[i], *u, reste) }
             if let (Some(r), true) = (self.vu[i], !vrai || !reste.is_empty()) { return (R(r), *u, reste) }
         }
         (self.ou[i], t, c)
     }
-    fn par_valeur(&self, x: u32) -> bool { self.valeur[self.k].get(x as usize) == Some(&true) }
+    fn par_valeur(&self, x: u32) -> bool { self.passe[self.k].get(x as usize).is_some_and(|&p| p != Passe::Adresse) }
+    fn echange(&self, x: u32) -> bool { self.passe[self.k].get(x as usize) == Some(&Passe::Echange) }
     fn relit(&mut self, id: Id) { // après une écriture : si elle a remplacé ce que montre un paramètre, son double suit
         let N::Place(x, l) = self.a.n[id as usize] else { unreachable!() };
         if l.1 - l.0 == 1 { self.relit_param(x) }
@@ -617,7 +704,7 @@ impl<'a, 'g> Gen<'a, 'g> {
         m
     }
     fn garde(&mut self, d: usize) -> M { // où tenir la valeur intermédiaire de rang d : r8 à r11, puis la pile
-        if d < 4 { R(R8 + d as u8) } else { Mem(RBP, self.coin(1)) }
+        let d = d + self.rang; if d < 4 { R(R8 + d as u8) } else { Mem(RBP, self.coin(1)) }
     }
     fn direct(&mut self, e: Id) -> Option<O> { // ce qui se lit sans une seule instruction
         let a = self.a;
@@ -636,6 +723,7 @@ impl<'a, 'g> Gen<'a, 'g> {
     fn charge(&mut self, r: u8, o: O) { match o { O::I(k) => self.s.imm(r, k as i64), O::M(m) => self.s.charge(r, m) } }
     // Une place qui doit survivre à un appel : son adresse est rangée sur la pile si elle passe par rax ou rcx.
     fn cible(&mut self, id: Id) -> (M, bool) {
+        if let N::Place(x, l) = self.a.n[id as usize] && let ([Pas::Deref(K::Ref | K::Mut)], m @ Mem(..), false) = (self.a.chemin(l), self.ou[x as usize], self.par_valeur(x)) { return (m, true) } // son adresse y est déjà
         match self.lieu_vrai(id, 0) { m @ (R(_) | Mem(RBP | 3 | 6 | 7 | 12..=14, _)) => (m, false), m => { self.s.adresse(RAX, m); let c = Mem(RBP, self.coin(1)); self.s.range(c, RAX); (c, true) } }
     }
     fn via(&mut self, c: (M, bool)) -> M { if c.1 { self.s.charge(RAX, c.0); Mem(RAX, 0) } else { c.0 } }
@@ -746,7 +834,7 @@ impl<'a, 'g> Gen<'a, 'g> {
         if let Some(o) = self.direct(y) { self.mot(x, d); return o }
         if let Some(o) = self.direct(x) { self.mot(y, d); self.s.charge(RCX, R(RAX)); self.charge(RAX, o); return O::M(R(RCX)) }
         let b = self.bas;
-        let c = if self.appelle[y as usize] { Mem(RBP, self.coin(1)) } else { self.garde(d) };
+        let c = if !self.avant_cadre && self.appelle[y as usize] { Mem(RBP, self.coin(1)) } else { self.garde(d) };
         self.mot(x, d); self.s.range(c, RAX); self.mot(y, d + 1); self.s.charge(RCX, R(RAX)); self.s.charge(RAX, c); self.bas = b; O::M(R(RCX))
     }
     fn compare(&mut self, op: Op, x: Id, y: Id, d: usize) -> u8 {
@@ -793,8 +881,9 @@ impl<'a, 'g> Gen<'a, 'g> {
             let corrige = (m < 0) != (k < 0); // m ne tient pas sur 64 bits signés : il manque un rax, gardé dans rcx
             self.s.imm(RDX, m); self.s.op(&[0xF7], 5, R(RDX));
             if corrige { self.s.calcul(if k > 0 { ADD } else { SUB }, RDX, R(RCX)) }
+            self.s.charge(RAX, R(RDX)); self.s.decale(5, RAX, 63); // le signe, que le décalage ne change pas : les deux se font en même temps
             if n > 0 { self.s.decale(7, RDX, n) }
-            self.s.charge(RAX, R(RDX)); self.s.decale(5, RAX, 63); self.s.calcul(ADD, RAX, R(RDX));
+            self.s.calcul(ADD, RAX, R(RDX));
             if op == Op::Div { return }
             if let Ok(k) = i32::try_from(k) { self.s.fois(RAX, R(RAX), k) } else { self.s.imm(RDX, k); self.s.op(&[0x0F, 0xAF], RAX, R(RDX)) }
         }
@@ -888,14 +977,13 @@ impl<'a, 'g> Gen<'a, 'g> {
                 for &e in a.liste(v) { let f = match self.morceau(e) { Aide::AjouteInt => Aide::EcritInt, Aide::AjouteBool => Aide::EcritBool, _ => Aide::Ecrit }; self.s.charge(RDX, R(R8)); if let Aide::Ecrit = f { self.s.charge(R8, R(R9)) } self.s.aide(f) }
                 self.s.aide(Aide::FinEcrit);
             }
-            N::Ret if self.avant_cadre => self.s.c.push(0xC3),
+            N::Ret if self.avant_cadre => self.retour(),
             N::Ret => { self.quitte(0); self.deverrouille(); self.s.saute(self.fin) }
             N::Call(k, l, d) => {
                 let l = a.liste(l); self.sortants = self.sortants.max(l.len());
                 if self.finaux.contains(&id) && self.recommence(k, l, d, p) { self.bas = b; return }
-                for (i, &e) in l.iter().enumerate() { self.argument(e, k, i, Mem(RSP, 32 + 8 * i as i32)) }
-                let v = self.appelee(k, d, p); self.s.c.push(0xE8); self.s.fonction(v);
-                self.reprend(k, l);
+                let (v, rendus) = (self.appelee(k, d, p), self.arguments(k, l));
+                self.appel(v); self.reprend(k, l, &rendus);
             }
             N::Par(l) => {
                 let l = a.liste(l);
@@ -906,11 +994,11 @@ impl<'a, 'g> Gen<'a, 'g> {
                     let (v, args) = (self.appelee(k, d, p), a.liste(args));
                     self.s.c.extend([0x48, 0x8D, 0x05]); self.s.fonction(v); // lea rax, [la fonction]
                     self.s.range(Mem(RBP, c + 8 * i), RAX); self.s.range_imm(Mem(RBP, c + 8 * i + 8), args.len() as i32);
-                    for (j, &e) in args.iter().enumerate() { self.argument(e, k, j, Mem(RBP, c + 8 * i + 16)); i += 1 }
+                    for (j, &e) in args.iter().enumerate() { let r = self.argument(e, k, j, Mem(RBP, c + 8 * i + 16)); assert!(r.is_none(), "un thread ne rend rien"); i += 1 }
                     i += 2;
                 }
                 self.s.adresse(RDX, Mem(RBP, c)); self.s.imm(R8, l.len() as i64); self.s.aide(Aide::Par); self.reussi(0);
-                for &x in l { let N::Call(k, args, _) = a.n[x as usize] else { unreachable!() }; self.reprend(k, a.liste(args)) }
+                for &x in l { let N::Call(k, args, _) = a.n[x as usize] else { unreachable!() }; self.reprend(k, a.liste(args), &[]) }
             }
             N::Lock(x, l, corps) => {
                 let (g, m) = (self.ou[x as usize - 1], self.lieu_vrai(l, 0)); self.s.adresse(RAX, m);
@@ -927,7 +1015,7 @@ impl<'a, 'g> Gen<'a, 'g> {
             N::If(c, x, 0) if let Some(k) = self.choix(c, x) => self.choisit(c, k),
             N::If(c, x, y) => {
                 let (sinon, fin) = (self.s.etiquette(), self.s.etiquette());
-                if let N::Bloc(l, ..) = a.n[x as usize] && let [s] = *a.liste(l) && let N::Ret = a.n[s as usize] && !self.avant_cadre && self.garde.is_none() && !self.vivantes.clone().iter().any(|&x| self.possede(self.tv[x as usize])) {
+                if let N::Bloc(l, ..) = a.n[x as usize] && let [s] = *a.liste(l) && let N::Ret = a.n[s as usize] && (!self.avant_cadre || self.chez_appelant) && self.garde.is_none() && !self.vivantes.clone().iter().any(|&x| self.possede(self.tv[x as usize])) {
                     self.saut(c, true, self.fin, 0); return self.instr(y); // rien à rendre avant de sortir
                 }
                 self.saut(c, false, sinon, 0); self.instr(x);
@@ -950,7 +1038,7 @@ impl<'a, 'g> Gen<'a, 'g> {
         let &[s] = a.liste(l) else { return None };
         let N::Set(l, e) = a.n[s as usize] else { return None };
         let N::Place(x, chemin) = a.n[l as usize] else { unreachable!() };
-        if *a.t[g as usize] == Ty::Text || chemin.0 != chemin.1 || self.muette[x as usize] || !matches!(self.tv[x as usize], Ty::Int | Ty::Bool) { return None }
+        if *a.t[g as usize] == Ty::Text || self.muette[x as usize] || !self.echange(x) && (chemin.0 != chemin.1 || !matches!(self.tv[x as usize], Ty::Int | Ty::Bool)) { return None }
         let R(r) = self.ou[x as usize] else { return None };
         let (y, k) = match a.n[e as usize] {
             N::Bin(Op::Plus, y, k) if let Some(O::I(k)) = self.direct(k) => (y, k),
@@ -980,40 +1068,89 @@ impl<'a, 'g> Gen<'a, 'g> {
         let n = a.params;
         let change = |s: &Self, x: u32| x as usize >= n || s.change[x as usize];
         let vient_d_ailleurs = |s: &Self, i: usize, e: Id| match a.n[e as usize] {
+            _ if s.passe[k as usize][i] == Passe::Echange => s.montre_par(e) == Some(i as u32), // il doit rendre le nôtre
             N::Place(x, l) if l.0 == l.1 && !change(s, x) => true,
-            N::Ref(_, p, avant) if s.valeur[k as usize][i] => { let Ty::Un(_, t) = s.ty(e) else { unreachable!() }; !s.g.a_ref(t) && (avant == 0 || matches!(t, Ty::Int | Ty::Bool)) && matches!(a.n[p as usize], N::Place(..)) }
+            N::Ref(_, p, avant) if s.passe[k as usize][i] == Passe::Valeur => { let Ty::Un(_, t) = s.ty(e) else { unreachable!() }; !s.g.a_ref(t) && (avant == 0 || matches!(t, Ty::Int | Ty::Bool)) && matches!(a.n[p as usize], N::Place(..)) }
             N::Ref(_, p, 0) => { let N::Place(x, l) = a.n[p as usize] else { unreachable!() }; matches!(a.chemin(l).first(), Some(Pas::Deref(K::Ref | K::Mut))) && !change(s, x) }
             _ => false,
         };
         if !l.iter().enumerate().all(|(i, &e)| vient_d_ailleurs(self, i, e)) { return false }
-        let nouveaux: Vec<usize> = (0..n).filter(|&i| !matches!(a.n[l[i] as usize], N::Place(x, c) if c.0 == c.1 && x as usize == i)).collect();
-        if let [i] = nouveaux[..] { self.argument(l[i], k, i, self.ou[i]) } else { // tous se calculent avant qu'un seul change
-            for &i in &nouveaux { self.argument(l[i], k, i, Mem(RSP, 32 + 8 * i as i32)) }
+        let nouveaux: Vec<usize> = (0..n).filter(|&i| self.passe[k as usize][i] != Passe::Echange && !matches!(a.n[l[i] as usize], N::Place(x, c) if c.0 == c.1 && x as usize == i)).collect();
+        if let [i] = nouveaux[..] { self.argument(l[i], k, i, self.ou[i]); } else { // tous se calculent avant qu'un seul change
+            for &i in &nouveaux { self.argument(l[i], k, i, Mem(RSP, 32 + 8 * i as i32)); }
             for &i in &nouveaux { let m = Mem(RSP, 32 + 8 * i as i32); if let R(r) = self.ou[i] { self.s.charge(r, m) } else { self.s.charge(RAX, m); self.s.range(self.ou[i], RAX) } }
         }
         for i in 0..n { self.relit_param(i as u32) }
         for &s in self.tete { self.instr(s) }
         self.s.saute(self.debut); true
     }
-    fn argument(&mut self, e: Id, k: u32, i: usize, ou: M) {
+    // Met les arguments en place ; rend, pour chaque `Echange`, où ranger ce que l'appel en aura fait : une place, ou celle de son adresse.
+    fn arguments(&mut self, k: u32, l: &[Id]) -> Vec<Option<(M, bool)>> {
         let a = self.a;
-        if !self.valeur[k as usize][i] { self.mot(e, 0); return self.s.range(ou, RAX) }
-        let o = match a.n[e as usize] {
+        // Une aide abîmerait les registres déjà remplis : s'il en faut une, tous attendent d'abord sur la pile.
+        let aide = !l.iter().all(|&e| match a.n[e as usize] {
+            N::Place(..) | N::Ref(_, _, 0) => true,
+            N::Ref(_, _, avant) => { let N::Val(_, v) = a.n[avant as usize] else { unreachable!() }; matches!(a.t[v as usize], Ty::Int | Ty::Bool) && !self.appelle[v as usize] }
+            _ => false,
+        });
+        let mut rendus = vec![];
+        for (i, &e) in l.iter().enumerate() {
+            let pile = Mem(RSP, 32 + 8 * i as i32);
+            if !aide { self.rang = i.min(PAR_REGISTRE) }
+            rendus.push(self.argument(e, k, i, if aide || i >= PAR_REGISTRE { pile } else { R(R8 + i as u8) }));
+        }
+        self.rang = 0;
+        if aide { for i in 0..l.len().min(PAR_REGISTRE) { self.s.charge(R8 + i as u8, Mem(RSP, 32 + 8 * i as i32)) } }
+        rendus
+    }
+    fn montre_par(&self, e: Id) -> Option<u32> { // `x` ou `&mut x^` : la variable x, qui montre ce que l'appel modifie
+        match self.a.n[e as usize] {
+            N::Place(x, l) if l.0 == l.1 => Some(x),
+            N::Ref(_, p, 0) => { let N::Place(x, l) = self.a.n[p as usize] else { unreachable!() }; matches!(self.a.chemin(l), [Pas::Deref(K::Ref | K::Mut)]).then_some(x) }
+            _ => None,
+        }
+    }
+    fn argument(&mut self, e: Id, k: u32, i: usize, ou: M) -> Option<(M, bool)> {
+        let a = self.a;
+        let (o, rendu) = match (self.passe[k as usize][i], a.n[e as usize]) {
+            (Passe::Adresse, _) => { self.mot(e, 0); (O::M(R(RAX)), None) }
+            (Passe::Valeur, _) | (_, N::Ref(_, _, 1..)) => (self.montre(e, ou)?, None), // ce que devient une valeur temporaire ne regarde personne
+            _ => {
+                let x = self.montre_par(e);
+                let c = match (x, a.n[e as usize]) {
+                    (Some(x), _) if self.echange(x) => (self.ou[x as usize], false),
+                    (Some(x), _) => if let R(r) = self.ou[x as usize] { (Mem(r, 0), false) } else { (self.ou[x as usize], true) }, // l'adresse ne bouge pas pendant l'appel
+                    (_, N::Ref(_, p, _)) => self.cible(p),
+                    _ => { self.mot(e, 0); let c = Mem(RBP, self.coin(1)); self.s.range(c, RAX); (c, true) }
+                };
+                (O::M(if let Some(q) = x.and_then(|x| self.vu[x as usize]) { R(q) } else { self.via(c) }), Some(c))
+            }
+        };
+        match o { O::I(k) => self.s.range_imm(ou, k), O::M(R(r)) => self.s.range(ou, r), O::M(m) if let R(r) = ou => self.s.charge(r, m), O::M(m) => { self.s.charge(RAX, m); self.s.range(ou, RAX) } }
+        rendu
+    }
+    fn montre(&mut self, e: Id, ou: M) -> Option<O> { // le mot que montre un argument ; rien s'il est déjà en `ou`
+        let a = self.a;
+        Some(match a.n[e as usize] {
             N::Ref(_, p, 0) => self.lit(p),
             N::Ref(_, p, avant) => {
                 let N::Val(_, v) = a.n[avant as usize] else { unreachable!() };
-                if matches!(a.t[v as usize], Ty::Int | Ty::Bool) { if let R(r) = ou { return self.mot_dans(v, r) } self.mot(v, 0); O::M(R(RAX)) } else { self.instr(avant); self.lit(p) } // un nombre n'a pas besoin de place
+                if matches!(a.t[v as usize], Ty::Int | Ty::Bool) { if let R(r) = ou { self.mot_dans(v, r); return None } self.mot(v, 0); O::M(R(RAX)) } else { self.instr(avant); self.lit(p) } // un nombre n'a pas besoin de place
             }
             N::Place(x, l) if l.0 == l.1 && self.par_valeur(x) => O::M(self.ou[x as usize]),
             N::Place(x, l) if l.0 == l.1 && self.vu[x as usize].is_some() => O::M(R(self.vu[x as usize].unwrap())),
             _ => { self.mot(e, 0); O::M(Mem(RAX, 0)) }
-        };
-        match o { O::I(k) => self.s.range_imm(ou, k), O::M(R(r)) => self.s.range(ou, r), O::M(m) if let R(r) = ou => self.s.charge(r, m), O::M(m) => { self.s.charge(RAX, m); self.s.range(ou, RAX) } }
+        })
     }
     fn lit(&mut self, p: Id) -> O { if let Some(o) = self.direct(p) { o } else { O::M(self.lieu(p, 0)) } } // sans déplacer
-    fn reprend(&mut self, k: u32, l: &[Id]) { // après un appel, relit ce que ses `&mut` ont pu remplacer
+    fn reprend(&mut self, k: u32, l: &[Id], rendus: &[Option<(M, bool)>]) { // après un appel : range ce qu'il rend, et relit ce que ses `&mut` ont pu remplacer
         for (i, &e) in l.iter().enumerate() {
-            if self.valeur[k as usize][i] { continue }
+            if let Some(&Some(c)) = rendus.get(i) {
+                let r = if i < PAR_REGISTRE { R8 + i as u8 } else { self.s.charge(RDX, Mem(RSP, 32 + 8 * i as i32)); RDX };
+                let m = self.via(c); self.s.range(m, r);
+                if let Some(q) = self.montre_par(e).and_then(|x| self.vu[x as usize]) { self.s.charge(q, R(r)) }
+            }
+            if self.passe[k as usize][i] != Passe::Adresse { continue }
             match self.a.n[e as usize] { N::Ref(true, p, 0) => self.relit(p), N::Place(x, l) if l.0 == l.1 && matches!(self.a.t[e as usize], Ty::Un(K::Mut, _)) => self.relit_param(x), _ => {} }
         }
     }
@@ -1026,7 +1163,7 @@ impl<'a, 'g> Gen<'a, 'g> {
             let c = self.coin(n); self.valeur(e, c);
             let v = self.cible(l); let m = self.via(v); self.detruit(m, t); let m = self.via(v); self.transfere(Mem(RBP, c), m, n); return self.relit(l);
         }
-        if let (R(r), true) = (self.ou[x as usize], c.0 == c.1) { return self.mot_dans(e, r) }
+        if let (R(r), true) = (self.ou[x as usize], c.0 == c.1 || self.echange(x)) { return self.mot_dans(e, r) }
         if let (Some(r), 1) = (self.vu[x as usize], c.1 - c.0) { self.mot_dans(e, r); let m = self.pointe(self.ou[x as usize], 0); return self.s.range(m, r) } // le double, puis l'original
         if let Some(O::M(m)) = self.direct(l) {
             if let Some(O::I(k)) = self.direct(e) { return self.s.range_imm(m, k) }
@@ -1034,7 +1171,7 @@ impl<'a, 'g> Gen<'a, 'g> {
         }
         if let Some(O::I(k)) = self.direct(e) { let m = self.lieu_vrai(l, 0); return self.s.range_imm(m, k) }
         if let Some(O::M(R(r))) = self.direct(e) { let m = self.lieu_vrai(l, 0); return self.s.range(m, r) }
-        self.mot(e, 0); self.s.range(R(R8), RAX); let m = self.lieu_vrai(l, 1); self.s.range(m, R8);
+        self.mot(e, 0); let c = self.garde(0); self.s.range(c, RAX); let m = self.lieu_vrai(l, 1); if let R(r) = c { self.s.range(m, r) } // sinon la sortie rapide manque de registres : elle sera refaite dans un cadre
     }
 }
 #[derive(Clone, Copy, PartialEq, Debug)]
@@ -1057,9 +1194,9 @@ fn magie(d: i64) -> (i64, u8) {
 pub struct Code { base: usize, taille: usize, debut: usize, formes: std::cell::Cell<Vec<Forme>>, constantes: Vec<Box<[u64]>> }
 impl Code {
     pub fn neuf(g: &Prog, k: usize) -> Res<Code> {
-        let mut m = Gen { g, code: vec![], liens: vec![], debuts: vec![], arret: 0, constantes: vec![Box::new([0, 0])], echec: None, formes: vec![], num_forme: HashMap::new(), a_decrire: vec![], tailles: HashMap::new(), champs: HashMap::new(),
+        let mut m = Gen { g, code: vec![], liens: vec![], debuts: vec![], pleins: vec![], rapides: HashMap::new(), arret: 0, constantes: vec![Box::new([0, 0])], echec: None, formes: vec![], num_forme: HashMap::new(), a_decrire: vec![], tailles: HashMap::new(), champs: HashMap::new(),
             versions: vec![], num_version: HashMap::new(), combien: HashMap::new(), s: Asm::default(), a: &g.corps[k], args: vec![], tv: vec![], ou: vec![], vu: vec![], chez: vec![], muette: vec![], k: 0, appelle: vec![], bas: 0, fond: 0, sortants: 0,
-            vivantes: vec![], garde: None, fin: 0, arrets: vec![], valeur: par_valeur(g), avant_cadre: false, debut: 0, tete: &[], finaux: vec![], change: vec![] };
+            vivantes: vec![], garde: None, fin: 0, arrets: vec![], passe: passages(g), avant_cadre: false, chez_appelant: false, rang: 0, debut: 0, tete: &[], finaux: vec![], change: vec![] };
         // entre(contexte, fonction, arguments, nombre) : sauve les registres, recopie les arguments, appelle ; rend 0, ou 1 si le programme s'est arrêté
         let mut s = Asm::default();
         s.c.extend([0x55, 0x53, 0x56, 0x57, 0x41, 0x54, 0x41, 0x55, 0x41, 0x56, 0x41, 0x57]); // push rbp, rbx, rsi, rdi, r12 à r15
@@ -1067,7 +1204,7 @@ impl Code {
         s.op(&[0x8D], RAX, M::X(R8, R9, 0)); s.calcul(SUB, RAX, R(R8)); s.calcul_imm(ADD, R(RAX), 47); s.calcul_imm(AND, R(RAX), -16); s.calcul_imm(ADD, R(RAX), 8); s.calcul(SUB, RSP, R(RAX));
         let (tour, fin, sortie, arret) = (s.etiquette(), s.etiquette(), s.etiquette(), s.etiquette());
         s.pose(tour); s.calcul_imm(SUB, R(R9), 1); s.saute_si(B, fin); s.charge(RAX, M::X(R8, R9, 0)); s.range(M::X(RSP, R9, 32), RAX); s.saute(tour);
-        s.pose(fin); s.op(&[0xFF], 2, R(RDX)); s.imm(RAX, 0); s.saute(sortie);
+        s.pose(fin); for i in 0..PAR_REGISTRE { s.charge(R8 + i as u8, Mem(RSP, 32 + 8 * i as i32)) } s.op(&[0xFF], 2, R(RDX)); s.imm(RAX, 0); s.saute(sortie);
         s.pose(arret); s.imm(RAX, 1);
         s.pose(sortie); s.charge(RSP, Mem(R15, 0)); s.c.extend([0x41, 0x5F, 0x41, 0x5E, 0x41, 0x5D, 0x41, 0x5C, 0x5F, 0x5E, 0x5B, 0x5D, 0xC3]);
         s.relie(); m.arret = s.etiq[arret as usize]; m.code = s.c;
@@ -1076,7 +1213,7 @@ impl Code {
         while v < m.versions.len() { m.fonction(v); if let Some(e) = m.echec.take() { return Err(e) } v += 1 }
         while let Some(t) = m.a_decrire.pop() { m.forme(t); }
         if let Some(e) = m.echec.take() { return Err(e) }
-        for &(p, v) in &m.liens { let but = if v == ARRET { m.arret } else { m.debuts[v as usize] }; let d = (but as i64 - p as i64 - 4) as i32; m.code[p..p + 4].copy_from_slice(&d.to_le_bytes()) }
+        for &(p, v) in &m.liens { let but = if v == ARRET { m.arret } else if v & PLEIN != 0 { m.pleins[(v ^ PLEIN) as usize] } else { m.debuts[v as usize] }; let d = (but as i64 - p as i64 - 4) as i32; m.code[p..p + 4].copy_from_slice(&d.to_le_bytes()) }
         let Some(base) = executable(&m.code) else { return err(0, "arrêt : mémoire insuffisante") };
         Ok(Code { base, taille: m.code.len(), debut: m.debuts[0], formes: m.formes.into(), constantes: m.constantes })
     }

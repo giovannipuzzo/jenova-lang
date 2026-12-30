@@ -125,10 +125,10 @@ La vitesse d'un tri dépend beaucoup de l'ordre de départ, et ces deux-là se c
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/programmes-sombre.svg">
-  <img alt="Cinq autres programmes, Jénova puis Rust. Boucle de calcul : 238,0, 250,9 ms ; Nombres premiers : 457,7, 456,7 ms ; Produit de matrices : 300,9, 300,8 ms ; push et pop : 75,3, 64,8 ms ; Fibonacci récursif : 186,6, 126,4 ms" src="images/programmes-clair.svg">
+  <img alt="Cinq autres programmes, Jénova puis Rust. Boucle de calcul : 235,2, 253,2 ms ; Nombres premiers : 455,1, 456,2 ms ; Produit de matrices : 292,3, 299,8 ms ; push et pop : 61,5, 64,7 ms ; Fibonacci récursif : 98,0, 124,7 ms" src="images/programmes-clair.svg">
 </picture>
 
-Jénova est 5 % plus rapide que Rust sur la boucle de calcul et à égalité sur les nombres premiers et les matrices. Il est plus lent de 16 % pour `push` et `pop`, et de 48 % pour Fibonacci. Son temps comprend les preuves et la production du code machine.
+Jénova est plus rapide que Rust de 21 % pour Fibonacci, de 7 % sur la boucle de calcul et de 5 % pour `push` et `pop`. Sur les nombres premiers et les matrices, les deux sont à égalité, à 3 % près. Son temps comprend les preuves et la production du code machine. Fibonacci rend son résultat par un `&mut` dans les deux langages ; le renvoyer avec `->`, comme on le fait d'habitude en Rust, ne va pas plus vite.
 
 ### Conditions
 
@@ -246,7 +246,7 @@ Les deux bibliothèques fournies trient un `vec int` :
 1. **Contrats :** tous les `require` et `ensure` sont vérifiés, sans lire le corps des fonctions. Un contrat impossible à respecter arrête tout ici.
 2. **Lecture** des corps, avec un analyseur lexical SIMD.
 3. **Preuves :** possession, emprunts, bornes, débordements, fin des boucles. Chaque fonction se prouve seule, donc sur tous les cœurs à la fois.
-4. **Code machine** x86-64, écrit en mémoire. Un `if` qui ne fait que changer une variable s'y traduit sans saut : le processeur n'a rien à deviner. La bibliothèque [`notimesorted`](biblio/notimesorted.jnv) en tire sa vitesse.
+4. **Code machine** x86-64, écrit en mémoire. Un `if` qui ne fait que changer une variable s'y traduit sans saut : le processeur n'a rien à deviner. La bibliothèque [`notimesorted`](biblio/notimesorted.jnv) en tire sa vitesse. Les quatre premiers arguments d'un appel voyagent dans les registres du processeur, et un `&mut int` en revient de même quand la fonction ne fait que le lire et le modifier : un `&mut` est seul à voir sa valeur, donc l'aller-retour par la mémoire ne sert à rien. Fibonacci en va deux fois plus vite.
 5. **Exécution**, seulement si tout est prouvé.
 
 | Fichier | Rôle |
@@ -260,7 +260,7 @@ Les deux bibliothèques fournies trient un `vec int` :
 | [`biblio/notimesorted.jnv`](biblio/notimesorted.jnv), [`biblio/timsorted.jnv`](biblio/timsorted.jnv) | les deux tris, en Jénova |
 | [`tests.rs`](tests.rs), [`limites.rs`](limites.rs), [`hasard.rs`](hasard.rs), [`biblio.rs`](biblio.rs) | tests |
 
-Le compilateur fait environ 3 350 lignes de Rust, sans compter les tests.
+Le compilateur fait environ 3 500 lignes de Rust, sans compter les tests.
 
 ## Tests
 
@@ -269,7 +269,7 @@ rustc --edition 2024 -O --test jenova.rs -o tests.exe
 .\tests.exe
 ```
 
-Il y a 68 tests. Certains fabriquent des programmes au hasard et essaient toutes les courtes suites d'instructions possibles. Chaque programme accepté tourne deux fois, en code machine et dans l'interpréteur de contrôle, et les deux résultats doivent être identiques. D'autres soumettent au prouveur des énoncés au hasard et cherchent un contre-exemple à chaque « prouvé », ou glissent 57 erreurs dans les deux bibliothèques de tri et vérifient que chacune est refusée.
+Il y a 78 tests. Certains fabriquent des programmes au hasard et essaient toutes les courtes suites d'instructions possibles. Chaque programme accepté tourne deux fois, en code machine et dans l'interpréteur de contrôle, et les deux résultats doivent être identiques. D'autres soumettent au prouveur des énoncés au hasard et cherchent un contre-exemple à chaque « prouvé », ou glissent 57 erreurs dans les deux bibliothèques de tri et vérifient que chacune est refusée.
 
 ## Limites
 
