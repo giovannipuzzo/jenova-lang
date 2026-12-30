@@ -1,0 +1,124 @@
+{
+  "$schema": "https://raw.githubusercontent.com/martinring/tmlanguage/master/tmlanguage.json",
+  "name": "Jénova",
+  "scopeName": "source.jenova",
+  "fileTypes": ["jnv"],
+  "patterns": [
+    { "include": "#commentaire" },
+    { "include": "#texte" },
+    { "include": "#bibliotheque" },
+    { "include": "#fonction" },
+    { "include": "#type" },
+    { "include": "#nombre" },
+    { "include": "#mots" },
+    { "include": "#signes" },
+    { "include": "#noms" }
+  ],
+  "repository": {
+    "commentaire": { "name": "comment.line.number-sign.jenova", "match": "#.*$" },
+    "texte": {
+      "name": "string.quoted.double.jenova",
+      "begin": "\"",
+      "end": "\"|$",
+      "patterns": [
+        { "name": "constant.character.escape.jenova", "match": "\\\\[nt\"\\\\]" },
+        { "name": "invalid.illegal.escape.jenova", "match": "\\\\." }
+      ]
+    },
+    "bibliotheque": {
+      "match": "\\b(using)\\b\\s*([\\p{L}_][\\p{L}\\p{N}_]*(?:\\s*\\.\\s*[\\p{L}_][\\p{L}\\p{N}_]*)*)?",
+      "captures": { "1": { "name": "keyword.control.import.jenova" }, "2": { "name": "entity.name.namespace.jenova" } }
+    },
+    "fonction": {
+      "comment": "l'en-tête, jusqu'à la parenthèse fermante : entre parenthèses, tout nom qui n'est pas suivi de « : » est un type",
+      "begin": "\\bfunc\\b",
+      "beginCaptures": { "0": { "name": "storage.type.function.jenova" } },
+      "end": "(?=\\{|\\b(?:func|type|require|ensure|down)\\b)",
+      "patterns": [
+        { "include": "#commentaire" },
+        { "include": "#generiques" },
+        {
+          "begin": "\\(",
+          "end": "\\)|(?=\\{|\\b(?:func|type|require|ensure|down)\\b)",
+          "patterns": [
+            { "include": "#commentaire" },
+            { "match": "[\\p{L}_][\\p{L}\\p{N}_]*(?=\\s*:)", "name": "variable.parameter.jenova" },
+            { "include": "#annotation" }
+          ]
+        },
+        { "match": "[\\p{L}_][\\p{L}\\p{N}_]*", "name": "entity.name.function.jenova" }
+      ]
+    },
+    "type": {
+      "begin": "\\btype\\b",
+      "beginCaptures": { "0": { "name": "storage.type.struct.jenova" } },
+      "end": "(?=\\b(?:func|type)\\b)",
+      "patterns": [
+        { "include": "#commentaire" },
+        { "include": "#generiques" },
+        {
+          "begin": "\\{",
+          "end": "\\}|(?=\\b(?:func|type)\\b)",
+          "patterns": [
+            { "include": "#commentaire" },
+            { "match": "[\\p{L}_][\\p{L}\\p{N}_]*(?=\\s*:)", "name": "variable.other.property.jenova" },
+            { "include": "#annotation" }
+          ]
+        },
+        { "match": "[\\p{L}_][\\p{L}\\p{N}_]*", "name": "entity.name.type.jenova" }
+      ]
+    },
+    "generiques": {
+      "begin": "\\[",
+      "end": "\\]|(?=[({])",
+      "patterns": [{ "match": "[\\p{L}_][\\p{L}\\p{N}_]*", "name": "entity.name.type.parameter.jenova" }]
+    },
+    "annotation": {
+      "patterns": [
+        { "include": "#types" },
+        { "match": "\\bmut\\b", "name": "storage.modifier.jenova" },
+        { "match": "&", "name": "keyword.operator.borrow.jenova" },
+        { "match": "[\\p{L}_][\\p{L}\\p{N}_]*", "name": "entity.name.type.jenova" }
+      ]
+    },
+    "types": { "match": "\\b(?:int|bool|text|vec|box|rc|arc|cell|refcell|mutex)\\b", "name": "support.type.jenova" },
+    "nombre": {
+      "patterns": [
+        { "match": "\\b[0-9]+\\b", "name": "constant.numeric.decimal.jenova" },
+        { "match": "\\b[0-9][\\p{L}\\p{N}_]*", "name": "invalid.illegal.number.jenova" }
+      ]
+    },
+    "mots": {
+      "patterns": [
+        { "match": "(\\.)\\s*(len)\\b", "captures": { "1": { "name": "punctuation.accessor.jenova" }, "2": { "name": "support.variable.property.jenova" } } },
+        { "match": "(?<!\\.)(\\.)\\s*([\\p{L}_][\\p{L}\\p{N}_]*)", "captures": { "1": { "name": "punctuation.accessor.jenova" }, "2": { "name": "variable.other.property.jenova" } } },
+        { "match": "\\b(?:require|ensure|keep|down|old|all|in)\\b", "name": "keyword.other.contract.jenova" },
+        { "match": "\\b(?:if|else|while|ret|lock|par)\\b", "name": "keyword.control.jenova" },
+        { "match": "\\b(?:and|or|not)\\b", "name": "keyword.operator.wordlike.jenova" },
+        { "match": "\\bval\\b", "name": "storage.type.jenova" },
+        { "match": "\\bmut\\b", "name": "storage.modifier.jenova" },
+        { "match": "\\b(?:write|push|pop|append|swap|clone)\\b", "name": "support.function.jenova" },
+        { "match": "\\b(?:true|false|maxint|minint)\\b", "name": "constant.language.jenova" },
+        { "include": "#types" }
+      ]
+    },
+    "signes": {
+      "patterns": [
+        { "match": "\\.\\.", "name": "keyword.operator.range.jenova" },
+        { "match": "[=!<>]=|[<>]", "name": "keyword.operator.comparison.jenova" },
+        { "match": "=", "name": "keyword.operator.assignment.jenova" },
+        { "match": "[-+*/%]", "name": "keyword.operator.arithmetic.jenova" },
+        { "match": "\\^", "name": "keyword.operator.dereference.jenova" },
+        { "match": "&", "name": "keyword.operator.borrow.jenova" }
+      ]
+    },
+    "noms": {
+      "comment": "rien ne distingue `f(x)` de `Eleve(x)` sans lire tout le fichier : une majuscule au début annonce un type",
+      "patterns": [
+        { "match": "\\b\\p{Lu}[\\p{L}\\p{N}_]*", "name": "entity.name.type.jenova" },
+        { "match": "[\\p{L}_][\\p{L}\\p{N}_]*(?=\\s*\\()", "name": "entity.name.function.jenova" },
+        { "match": "[\\p{L}_][\\p{L}\\p{N}_]*", "name": "variable.other.jenova" }
+      ]
+    }
+  }
+}

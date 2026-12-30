@@ -1,4 +1,4 @@
-# Le même travail que tri.last, avec le tri fusion de la bibliothèque.
+# Le même travail que tri.jnv, avec le tri fusion de la bibliothèque.
 using biblio.timsorted
 
 func main() {

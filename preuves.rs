@@ -1,4 +1,4 @@
-// LGP, le prouveur : entiers mathématiques, sommes et produits de variables, divisions, contenu des `vec`, `all`.
+// Jénova, le prouveur : entiers mathématiques, sommes et produits de variables, divisions, contenu des `vec`, `all`.
 // Il cherche une contradiction entre les faits connus et le contraire du but. S'il abandonne, il répond
 // « pas prouvé » : il peut refuser un programme juste, jamais accepter une preuve fausse.
 use std::{collections::{HashMap, HashSet}, hash::{BuildHasherDefault, Hasher}, rc::Rc};

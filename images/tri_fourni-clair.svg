@@ -1,32 +1,32 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 386" width="760" height="386" role="img" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14">
-<title>Tri fourni</title><desc>Rust, sort_unstable : 55,6 ms ; LGP, biblio.notimesorted : 89,3 ms ; Kova, sort : 141,1 ms ; Java, Arrays.sort : 289,9 ms ; C++, std::sort : 294,6 ms ; LGP, biblio.timsorted : 314,8 ms ; C, qsort : 436,2 ms ; Python, list.sort : 1 083,4 ms</desc>
+<title>Tri fourni</title><desc>Rust, sort_unstable : 55,6 ms ; Jénova, biblio.notimesorted : 89,3 ms ; Kova, sort : 141,1 ms ; Java, Arrays.sort : 289,9 ms ; C++, std::sort : 294,6 ms ; Jénova, biblio.timsorted : 314,8 ms ; C, qsort : 436,2 ms ; Python, list.sort : 1 083,4 ms</desc>
 <rect width="760" height="386" rx="8" fill="#ffffff"/>
 <text x="20" y="32" font-size="18" font-weight="600" fill="#191919">Tri fourni</text>
 <text x="20" y="54" fill="#666666">Le tri déjà prêt de chaque langage : l&#x27;algorithme change aussi.</text>
-<path d="M200 72V346" stroke="#c2c2c2"/>
-<text x="188" y="95" text-anchor="end" fill="#191919">Rust, sort_unstable</text>
-<path d="M200 80h20.1a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-20.1z" fill="#8c8c8c"/>
-<text x="232.1" y="95" fill="#191919">55,6 ms</text>
-<text x="188" y="129" text-anchor="end" fill="#191919" font-weight="600">LGP, biblio.notimesorted</text>
-<path d="M200 114h34.7a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-34.7z" fill="#257de0"/>
-<text x="246.7" y="129" fill="#191919" font-weight="600">89,3 ms</text>
-<text x="188" y="163" text-anchor="end" fill="#191919">Kova, sort</text>
-<path d="M200 148h57.2a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-57.2z" fill="#8c8c8c"/>
-<text x="269.2" y="163" fill="#191919">141,1 ms</text>
-<text x="188" y="197" text-anchor="end" fill="#191919">Java, Arrays.sort</text>
-<path d="M200 182h121.8a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-121.8z" fill="#8c8c8c"/>
-<text x="333.8" y="197" fill="#191919">289,9 ms</text>
-<text x="188" y="231" text-anchor="end" fill="#191919">C++, std::sort</text>
-<path d="M200 216h123.8a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-123.8z" fill="#8c8c8c"/>
-<text x="335.8" y="231" fill="#191919">294,6 ms</text>
-<text x="188" y="265" text-anchor="end" fill="#191919" font-weight="600">LGP, biblio.timsorted</text>
-<path d="M200 250h132.6a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-132.6z" fill="#257de0"/>
-<text x="344.6" y="265" fill="#191919" font-weight="600">314,8 ms</text>
-<text x="188" y="299" text-anchor="end" fill="#191919">C, qsort</text>
-<path d="M200 284h185.2a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-185.2z" fill="#8c8c8c"/>
-<text x="397.2" y="299" fill="#191919">436,2 ms</text>
-<text x="188" y="333" text-anchor="end" fill="#191919">Python, list.sort</text>
-<path d="M200 318h466.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-466.0z" fill="#8c8c8c"/>
+<path d="M225 72V346" stroke="#c2c2c2"/>
+<text x="213" y="95" text-anchor="end" fill="#191919">Rust, sort_unstable</text>
+<path d="M225 80h18.8a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-18.8z" fill="#8c8c8c"/>
+<text x="255.8" y="95" fill="#191919">55,6 ms</text>
+<text x="213" y="129" text-anchor="end" fill="#191919" font-weight="600">Jénova, biblio.notimesorted</text>
+<path d="M225 114h32.7a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-32.7z" fill="#257de0"/>
+<text x="269.7" y="129" fill="#191919" font-weight="600">89,3 ms</text>
+<text x="213" y="163" text-anchor="end" fill="#191919">Kova, sort</text>
+<path d="M225 148h54.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-54.0z" fill="#8c8c8c"/>
+<text x="291.0" y="163" fill="#191919">141,1 ms</text>
+<text x="213" y="197" text-anchor="end" fill="#191919">Java, Arrays.sort</text>
+<path d="M225 182h115.1a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-115.1z" fill="#8c8c8c"/>
+<text x="352.1" y="197" fill="#191919">289,9 ms</text>
+<text x="213" y="231" text-anchor="end" fill="#191919">C++, std::sort</text>
+<path d="M225 216h117.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-117.0z" fill="#8c8c8c"/>
+<text x="354.0" y="231" fill="#191919">294,6 ms</text>
+<text x="213" y="265" text-anchor="end" fill="#191919" font-weight="600">Jénova, biblio.timsorted</text>
+<path d="M225 250h125.3a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-125.3z" fill="#257de0"/>
+<text x="362.3" y="265" fill="#191919" font-weight="600">314,8 ms</text>
+<text x="213" y="299" text-anchor="end" fill="#191919">C, qsort</text>
+<path d="M225 284h175.2a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-175.2z" fill="#8c8c8c"/>
+<text x="412.2" y="299" fill="#191919">436,2 ms</text>
+<text x="213" y="333" text-anchor="end" fill="#191919">Python, list.sort</text>
+<path d="M225 318h441.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-441.0z" fill="#8c8c8c"/>
 <text x="678.0" y="333" fill="#191919">1 083,4 ms</text>
-<text x="20" y="372" font-size="12" fill="#666666">5 millions de nombres au hasard, en millisecondes. Preuve des tris de LGP non comptée : 0,2 s.</text>
+<text x="20" y="372" font-size="12" fill="#666666">5 millions de nombres au hasard, en millisecondes. Preuve des tris de Jénova non comptée : 0,2 s.</text>
 </svg>

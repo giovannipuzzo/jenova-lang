@@ -1,4 +1,4 @@
-// Même quicksort que tri.last, en Java. Argument : main (écrit à la main), fourni (Arrays.sort) ou rien (pas de tri).
+// Même quicksort que tri.jnv, en Java. Argument : main (écrit à la main), fourni (Arrays.sort) ou rien (pas de tri).
 import java.util.Arrays;
 
 class Tri {

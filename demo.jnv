@@ -1,4 +1,4 @@
-# Last Galerian Program. Lancer : lgp demo.last
+# Jénova. Lancer : jenova demo.jnv
 # Tout argument passe par référence : `&` se lit, `&mut` s'écrit. Une fonction ne renvoie rien.
 # Indices, divisions, débordements, fins de boucle : tout est prouvé avant de lancer, rien n'est testé pendant.
 

@@ -1,21 +1,21 @@
 forme,tri,ms
-au hasard,LGP notimesorted,90.9
-au hasard,LGP timsorted,314.6
+au hasard,Jénova notimesorted,90.9
+au hasard,Jénova timsorted,314.6
 au hasard,Rust sort_unstable,54.3
 au hasard,Rust sort,91.6
-presque triée,LGP notimesorted,76.5
-presque triée,LGP timsorted,46.9
+presque triée,Jénova notimesorted,76.5
+presque triée,Jénova timsorted,46.9
 presque triée,Rust sort_unstable,54.0
 presque triée,Rust sort,117.3
-10 listes triées bout à bout,LGP notimesorted,55.5
-10 listes triées bout à bout,LGP timsorted,18.1
+10 listes triées bout à bout,Jénova notimesorted,55.5
+10 listes triées bout à bout,Jénova timsorted,18.1
 10 listes triées bout à bout,Rust sort_unstable,52.1
 10 listes triées bout à bout,Rust sort,39.9
-déjà triée,LGP notimesorted,69.1
-déjà triée,LGP timsorted,2.3
+déjà triée,Jénova notimesorted,69.1
+déjà triée,Jénova timsorted,2.3
 déjà triée,Rust sort_unstable,1.7
 déjà triée,Rust sort,2.0
-triée à l'envers,LGP notimesorted,70.5
-triée à l'envers,LGP timsorted,4.0
+triée à l'envers,Jénova notimesorted,70.5
+triée à l'envers,Jénova timsorted,4.0
 triée à l'envers,Rust sort_unstable,3.1
 triée à l'envers,Rust sort,3.4

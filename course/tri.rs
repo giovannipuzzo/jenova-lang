@@ -1,4 +1,4 @@
-// Même quicksort que tri.last, en Rust sûr. Argument : main (écrit à la main), fourni (sort_unstable) ou rien (pas de tri).
+// Même quicksort que tri.jnv, en Rust sûr. Argument : main (écrit à la main), fourni (sort_unstable) ou rien (pas de tri).
 fn tri(v: &mut [i64], a: usize, b: usize) {
     if b - a < 2 { return }
     v.swap(a, a + (b - a) / 2);

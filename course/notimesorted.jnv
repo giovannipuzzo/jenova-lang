@@ -1,4 +1,4 @@
-# Le même travail que tri.last, avec le quicksort sans saut de la bibliothèque.
+# Le même travail que tri.jnv, avec le quicksort sans saut de la bibliothèque.
 using biblio.notimesorted
 
 func main() {

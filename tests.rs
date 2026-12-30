@@ -1,4 +1,4 @@
-// rustc --edition 2024 -O --test lgp.rs -o tests.exe ; ./tests.exe
+// rustc --edition 2024 -O --test jenova.rs -o tests.exe ; ./tests.exe
 use super::{Mode, lancer};
 
 // Chaque programme accepté tourne deux fois : dans la machine témoin, qui contrôle chaque accès et chaque contrat,
@@ -331,15 +331,15 @@ fn arithmetique() {
 
 #[test]
 fn demo() {
-    accepte(include_str!("demo.last"), &["7 * 7 = 49, prouvé : 100\n", "625 est en case 25\n", "5 4 3 2 1 0 \n", "premier : Lilia\n", "gauche puis droite 42 (21 octets)\n", "25\n",
+    accepte(include_str!("demo.jnv"), &["7 * 7 = 49, prouvé : 100\n", "625 est en case 25\n", "5 4 3 2 1 0 \n", "premier : Lilia\n", "gauche puis droite 42 (21 octets)\n", "25\n",
         "journal : ouvert\n", "somme : 332833500\n", "longueur 1000\n"]);
 }
 
 #[test]
 fn coloration() { // la grammaire de VS Code connaît tous les mots réservés du lexer : en ajouter un sans couleur échoue ici
-    let motifs: String = include_str!("vscode/syntaxes/last.tmLanguage.json").lines().filter(|l| l.contains("\"match\"") || l.contains("\"begin\"")).collect();
+    let motifs: String = include_str!("vscode/syntaxes/jenova.tmLanguage.json").lines().filter(|l| l.contains("\"match\"") || l.contains("\"begin\"")).collect();
     let motifs = motifs.replace(r"\\b", " "); // `\b`, une limite de mot, s'écrit avec deux barres en JSON
     let mots: Vec<_> = motifs.split(|c: char| !c.is_ascii_alphanumeric()).collect();
     let oublies: Vec<_> = super::lecture::RESERVES.iter().filter(|m| !mots.contains(m)).collect();
-    assert!(oublies.is_empty(), "sans couleur dans vscode/syntaxes/last.tmLanguage.json : {oublies:?}");
+    assert!(oublies.is_empty(), "sans couleur dans vscode/syntaxes/jenova.tmLanguage.json : {oublies:?}");
 }

@@ -16,99 +16,99 @@ const INV: &str = "func inverse(a: &int, r: &mut int) require a^ > 0 ensure r^ =
 
 #[test]
 fn using_appel_et_contrat() {
-    accepte(&[("p.last", "using inv func main() { val r = 0 inverse(&5, &mut r) write r, 1 / (r - 19) }"), ("inv.last", INV)], "201");
-    accepte(&[("p.last", "# un commentaire\nusing calcul.inv # un autre\nfunc main() { val r = 0 inverse(&5, &mut r) write r }"), ("calcul/inv.last", INV)], "20");
-    refuse(&[("p.last", "using inv\nfunc main() {\n val r = 0 inverse(&0, &mut r) }"), ("inv.last", INV)], "ligne 3, colonne 12 : preuve impossible : require `a^ > 0` de `inverse`");
+    accepte(&[("p.jnv", "using inv func main() { val r = 0 inverse(&5, &mut r) write r, 1 / (r - 19) }"), ("inv.jnv", INV)], "201");
+    accepte(&[("p.jnv", "# un commentaire\nusing calcul.inv # un autre\nfunc main() { val r = 0 inverse(&5, &mut r) write r }"), ("calcul/inv.jnv", INV)], "20");
+    refuse(&[("p.jnv", "using inv\nfunc main() {\n val r = 0 inverse(&0, &mut r) }"), ("inv.jnv", INV)], "ligne 3, colonne 12 : preuve impossible : require `a^ > 0` de `inverse`");
     // sans `using`, le nom reste inconnu, même si le fichier est là
-    refuse(&[("p.last", "func main() { val r = 0 inverse(&5, &mut r) }"), ("inv.last", INV)], "fonction inconnue `inverse`");
+    refuse(&[("p.jnv", "func main() { val r = 0 inverse(&5, &mut r) }"), ("inv.jnv", INV)], "fonction inconnue `inverse`");
     // génériques, types et valeurs passent aussi d'un fichier à l'autre
-    accepte(&[("p.last", "using g func main() { val a = Paire(1, \"x\") val b = Paire(2, \"y\") echange(&mut a, &mut b) montre(&a) }"),
-              ("g.last", "type Paire { n: int, t: text } func echange[T](x: &mut T, y: &mut T) ensure x^ == old y^ and y^ == old x^ { swap x^, y^ } func montre(p: &Paire) { write p.n, p.t }")], "2y");
+    accepte(&[("p.jnv", "using g func main() { val a = Paire(1, \"x\") val b = Paire(2, \"y\") echange(&mut a, &mut b) montre(&a) }"),
+              ("g.jnv", "type Paire { n: int, t: text } func echange[T](x: &mut T, y: &mut T) ensure x^ == old y^ and y^ == old x^ { swap x^, y^ } func montre(p: &Paire) { write p.n, p.t }")], "2y");
 }
 
 #[test]
 fn using_tout_est_prouve() {
     // une bibliothèque n'est jamais crue sur parole, même si rien ne l'appelle ; l'erreur dit dans quel fichier
-    refuse(&[("p.last", "using b func main() { }"), ("b.last", "# b\n\nfunc f(a: &int) {\n  write 1 / a^ }")], "dans b.last, ligne 4, colonne 11 : preuve impossible : diviseur");
-    refuse(&[("p.last", "using x.b func main() { }"), ("x/b.last", "func f(a: &int) ensure a^ > 0 { }")], "dans x/b.last, ligne 1, ");
-    refuse(&[("p.last", "using b func main() { }"), ("b.last", "func f(a: &int) require a^ > 0 and a^ < 0 { }")], "dans b.last, ligne 1, colonne 25 : contrat impossible");
-    refuse(&[("p.last", "using b func main() { }"), ("b.last", "func f() { 1 + }")], "dans b.last, ligne 1, colonne 12 : nom attendu");
-    refuse(&[("p.last", "using b func main() { }"), ("b.last", "\ntype A { a: A }")], "dans b.last, ligne 2, ");
-    refuse(&[("p.last", "using b func main() { f() }"), ("b.last", "func f() { g() } func g() { f() }")], "s'appelle en rond");
+    refuse(&[("p.jnv", "using b func main() { }"), ("b.jnv", "# b\n\nfunc f(a: &int) {\n  write 1 / a^ }")], "dans b.jnv, ligne 4, colonne 11 : preuve impossible : diviseur");
+    refuse(&[("p.jnv", "using x.b func main() { }"), ("x/b.jnv", "func f(a: &int) ensure a^ > 0 { }")], "dans x/b.jnv, ligne 1, ");
+    refuse(&[("p.jnv", "using b func main() { }"), ("b.jnv", "func f(a: &int) require a^ > 0 and a^ < 0 { }")], "dans b.jnv, ligne 1, colonne 25 : contrat impossible");
+    refuse(&[("p.jnv", "using b func main() { }"), ("b.jnv", "func f() { 1 + }")], "dans b.jnv, ligne 1, colonne 12 : nom attendu");
+    refuse(&[("p.jnv", "using b func main() { }"), ("b.jnv", "\ntype A { a: A }")], "dans b.jnv, ligne 2, ");
+    refuse(&[("p.jnv", "using b func main() { f() }"), ("b.jnv", "func f() { g() } func g() { f() }")], "s'appelle en rond");
     // ce qui suit un octet nul n'est pas ignoré
-    refuse(&[("p.last", "using b func main() { }"), ("b.last", "func f() { }\0 func g(a: &int) { write 1 / a^ }")], "dans b.last, ligne 1, colonne 13 : `func` attendu");
-    refuse(&[("p.last", "using b\0 func main() { }"), ("b.last", "func main() { }")], "`func` attendu");
+    refuse(&[("p.jnv", "using b func main() { }"), ("b.jnv", "func f() { }\0 func g(a: &int) { write 1 / a^ }")], "dans b.jnv, ligne 1, colonne 13 : `func` attendu");
+    refuse(&[("p.jnv", "using b\0 func main() { }"), ("b.jnv", "func main() { }")], "`func` attendu");
 }
 
 #[test]
 fn using_noms() {
     let b = "func aide() { write \"b\" } func f() { aide() }";
     // chacun ses noms : l'aide de la bibliothèque ne gêne pas celle du programme, et réciproquement
-    accepte(&[("p.last", "using b func aide() { write \"p\" } func main() { aide() f() }"), ("b.last", b)], "pb");
-    accepte(&[("p.last", "using b type T { a: int } func main() { val t = T(1) write t.a g() }"), ("b.last", "type T { x: text } func g() { val t = T(\"b\") write t.x }")], "1b");
+    accepte(&[("p.jnv", "using b func aide() { write \"p\" } func main() { aide() f() }"), ("b.jnv", b)], "pb");
+    accepte(&[("p.jnv", "using b type T { a: int } func main() { val t = T(1) write t.a g() }"), ("b.jnv", "type T { x: text } func g() { val t = T(\"b\") write t.x }")], "1b");
     // deux bibliothèques peuvent avoir un nom en commun, tant que personne ne s'en sert
     let c = "func aide() { write \"c\" } func h() { aide() }";
-    accepte(&[("p.last", "using b using c func main() { f() h() }"), ("b.last", b), ("c.last", c)], "bc");
-    refuse(&[("p.last", "using b using c func main() { aide() }"), ("b.last", b), ("c.last", c)], "`aide` existe dans `b.last` et dans `c.last`");
-    refuse(&[("p.last", "using b using c func f(t: &T) { } func main() { }"), ("b.last", "type T { }"), ("c.last", "type T { }")], "`T` existe dans `b.last` et dans `c.last`");
+    accepte(&[("p.jnv", "using b using c func main() { f() h() }"), ("b.jnv", b), ("c.jnv", c)], "bc");
+    refuse(&[("p.jnv", "using b using c func main() { aide() }"), ("b.jnv", b), ("c.jnv", c)], "`aide` existe dans `b.jnv` et dans `c.jnv`");
+    refuse(&[("p.jnv", "using b using c func f(t: &T) { } func main() { }"), ("b.jnv", "type T { }"), ("c.jnv", "type T { }")], "`T` existe dans `b.jnv` et dans `c.jnv`");
     // seuls les noms des bibliothèques citées sont visibles, pas ceux qu'elles utilisent elles-mêmes
-    accepte(&[("p.last", "using d func main() { k() }"), ("d.last", "using b func k() { f() }"), ("b.last", b)], "b");
-    refuse(&[("p.last", "using d func main() { f() }"), ("d.last", "using b func k() { f() }"), ("b.last", b)], "fonction inconnue `f`");
+    accepte(&[("p.jnv", "using d func main() { k() }"), ("d.jnv", "using b func k() { f() }"), ("b.jnv", b)], "b");
+    refuse(&[("p.jnv", "using d func main() { f() }"), ("d.jnv", "using b func k() { f() }"), ("b.jnv", b)], "fonction inconnue `f`");
     // deux types du même nom restent deux types
-    refuse(&[("p.last", "using b type T { x: int } func main() { val t = T(1) g(&t) }"), ("b.last", "type T { x: int } func g(t: &T) { }")], "argument de mauvais type");
+    refuse(&[("p.jnv", "using b type T { x: int } func main() { val t = T(1) g(&t) }"), ("b.jnv", "type T { x: int } func g(t: &T) { }")], "argument de mauvais type");
     // le `main` d'une bibliothèque ne lance rien
-    accepte(&[("p.last", "using b func main() { f() }"), ("b.last", "func f() { write 1 } func main() { write 2 }")], "1");
-    refuse(&[("p.last", "using b func f() { }"), ("b.last", "func main() { write 2 }")], "il manque `func main()`");
+    accepte(&[("p.jnv", "using b func main() { f() }"), ("b.jnv", "func f() { write 1 } func main() { write 2 }")], "1");
+    refuse(&[("p.jnv", "using b func f() { }"), ("b.jnv", "func main() { write 2 }")], "il manque `func main()`");
 }
 
 #[test]
 fn using_chargement() {
-    refuse(&[("p.last", "\nusing  rien\nfunc main() { }")], "ligne 2, colonne 8 : `rien.last` introuvable");
-    refuse(&[("p.last", "using b func main() { }"), ("b.last", "using rien")], "dans b.last, ligne 1, colonne 7 : `rien.last` introuvable");
-    refuse(&[("p.last", "func main() { } using b"), ("b.last", "")], "`using` se place en tête");
-    refuse(&[("p.last", "using func main() { }")], "nom attendu, `func` trouvé");
-    refuse(&[("p.last", "using b. func main() { }")], "nom attendu, `func` trouvé");
-    refuse(&[("p.last", "using \"b\" func main() { }")], "nom attendu");
-    refuse(&[("p.last", "using ..b func main() { }")], "nom attendu"); // jamais plus haut que le dossier
-    refuse(&[("p.last", "func main() { val using = 1 }")], "nom attendu");
+    refuse(&[("p.jnv", "\nusing  rien\nfunc main() { }")], "ligne 2, colonne 8 : `rien.jnv` introuvable");
+    refuse(&[("p.jnv", "using b func main() { }"), ("b.jnv", "using rien")], "dans b.jnv, ligne 1, colonne 7 : `rien.jnv` introuvable");
+    refuse(&[("p.jnv", "func main() { } using b"), ("b.jnv", "")], "`using` se place en tête");
+    refuse(&[("p.jnv", "using func main() { }")], "nom attendu, `func` trouvé");
+    refuse(&[("p.jnv", "using b. func main() { }")], "nom attendu, `func` trouvé");
+    refuse(&[("p.jnv", "using \"b\" func main() { }")], "nom attendu");
+    refuse(&[("p.jnv", "using ..b func main() { }")], "nom attendu"); // jamais plus haut que le dossier
+    refuse(&[("p.jnv", "func main() { val using = 1 }")], "nom attendu");
     // un fichier vide, un fichier cité deux fois, des fichiers qui se citent en rond, un fichier qui se cite lui-même
-    accepte(&[("p.last", "using b using b func main() { write 1 }"), ("b.last", "")], "1");
-    accepte(&[("p.last", "using b using b func main() { f() }"), ("b.last", "func f() { write 1 }")], "1");
-    accepte(&[("p.last", "using b func main() { f() } func g() { write 2 }"), ("b.last", "using p func f() { write 1 g() }")], "12");
-    accepte(&[("p.last", "using p func main() { f() } func f() { write 1 }")], "1");
+    accepte(&[("p.jnv", "using b using b func main() { write 1 }"), ("b.jnv", "")], "1");
+    accepte(&[("p.jnv", "using b using b func main() { f() }"), ("b.jnv", "func f() { write 1 }")], "1");
+    accepte(&[("p.jnv", "using b func main() { f() } func g() { write 2 }"), ("b.jnv", "using p func f() { write 1 g() }")], "12");
+    accepte(&[("p.jnv", "using p func main() { f() } func f() { write 1 }")], "1");
     // le même fichier atteint par deux chemins n'est chargé qu'une fois : ses types restent les mêmes
-    accepte(&[("p.last", "using a using b func main() { val t = T(3) f(&t) }"), ("a.last", "type T { x: int }"), ("b.last", "using a func f(t: &T) { write t.x }")], "3");
+    accepte(&[("p.jnv", "using a using b func main() { val t = T(3) f(&t) }"), ("a.jnv", "type T { x: int }"), ("b.jnv", "using a func f(t: &T) { write t.x }")], "3");
     // une bibliothèque cherche les siennes dans son propre dossier d'abord
-    accepte(&[("p.last", "using x.b func main() { f() }"), ("x/b.last", "using c func f() { g() }"), ("x/c.last", "func g() { write 1 }"), ("c.last", "func g() { write 2 }")], "1");
+    accepte(&[("p.jnv", "using x.b func main() { f() }"), ("x/b.jnv", "using c func f() { g() }"), ("x/c.jnv", "func g() { write 1 }"), ("c.jnv", "func g() { write 2 }")], "1");
     // des limites de fichiers à tous les décalages des blocs de 64 octets du lexer
     for n in 0..130 {
         let (b, c) = (format!("{}func f() {{ write {n} }}", " ".repeat(n)), format!("func g() {{ write 7 }}{}", "#".repeat(n)));
-        accepte(&[("p.last", &format!("using c using b func main() {{ f() g() }} #{}", "=".repeat(n))), ("b.last", &b), ("c.last", &c)], &format!("{n}7"));
+        accepte(&[("p.jnv", &format!("using c using b func main() {{ f() g() }} #{}", "=".repeat(n))), ("b.jnv", &b), ("c.jnv", &c)], &format!("{n}7"));
     }
 }
 
 #[test]
 fn using_vrais_fichiers() {
-    let d = std::env::temp_dir().join(format!("lgp_using_{}", std::process::id()));
+    let d = std::env::temp_dir().join(format!("jenova_using_{}", std::process::id()));
     std::fs::create_dir_all(d.join("é/x")).unwrap();
     let ecrit = |n: &str, t: &[u8]| std::fs::write(d.join(n), t).unwrap();
-    ecrit("p.last", b""); ecrit("é/b.last", "using x.c func f() { g() }".as_bytes()); ecrit("é/x/c.last", b"using d func g() { h() }"); ecrit("é/x/d.last", b"func h() { write 5 }"); ecrit("binaire.last", &[0xFF, 0xFE]);
-    let va = |src: &str| lancer_avec(&d.join("p.last").canonicalize().unwrap(), src, &[Mode::Temoin, Mode::Machine], false, &sur_disque).map(|b| String::from_utf8(b.sortie).unwrap());
+    ecrit("p.jnv", b""); ecrit("é/b.jnv", "using x.c func f() { g() }".as_bytes()); ecrit("é/x/c.jnv", b"using d func g() { h() }"); ecrit("é/x/d.jnv", b"func h() { write 5 }"); ecrit("binaire.jnv", &[0xFF, 0xFE]);
+    let va = |src: &str| lancer_avec(&d.join("p.jnv").canonicalize().unwrap(), src, &[Mode::Temoin, Mode::Machine], false, &sur_disque).map(|b| String::from_utf8(b.sortie).unwrap());
     let r = [va("using é.b func main() { f() }"), va("using é.rien func main() { }"), va("using binaire func main() { }"), va("using é func main() { }")];
     std::fs::remove_dir_all(&d).unwrap();
     assert_eq!(r[0], Ok("5".into()));
-    for (k, m) in [(1, "`é/rien.last` introuvable"), (2, "`binaire.last`"), (3, "`é.last` introuvable")] { assert!(r[k].as_ref().is_err_and(|e| e.contains(m)), "{:?}", r[k]) }
+    for (k, m) in [(1, "`é/rien.jnv` introuvable"), (2, "`binaire.jnv`"), (3, "`é.jnv` introuvable")] { assert!(r[k].as_ref().is_err_and(|e| e.contains(m)), "{:?}", r[k]) }
 }
 
 #[test]
 fn using_exemple() { // le programme montré dans le README, avec la vraie bibliothèque
-    accepte(&[("p.last", include_str!("using.last")), ("biblio/timsorted.last", TIMSORTED)], "1000 divisé par la plus haute : 66\n9 12 15\n");
-    refuse(&[("p.last", &include_str!("using.last").replace("  trie(v)\n", "")), ("biblio/timsorted.last", TIMSORTED)], "diviseur"); // sans le tri, la division n'est plus prouvée
+    accepte(&[("p.jnv", include_str!("using.jnv")), ("biblio/timsorted.jnv", TIMSORTED)], "1000 divisé par la plus haute : 66\n9 12 15\n");
+    refuse(&[("p.jnv", &include_str!("using.jnv").replace("  trie(v)\n", "")), ("biblio/timsorted.jnv", TIMSORTED)], "diviseur"); // sans le tri, la division n'est plus prouvée
 }
 
-// ── biblio/timsorted.last et biblio/notimesorted.last ──
-const TIMSORTED: &str = include_str!("biblio/timsorted.last");
-const NOTIMESORTED: &str = include_str!("biblio/notimesorted.last");
+// ── biblio/timsorted.jnv et biblio/notimesorted.jnv ──
+const TIMSORTED: &str = include_str!("biblio/timsorted.jnv");
+const NOTIMESORTED: &str = include_str!("biblio/notimesorted.jnv");
 fn liste(v: &[i64]) -> String { v.iter().map(|x| if *x == i64::MIN { "minint".into() } else { x.to_string() }).collect::<Vec<_>>().join(", ") }
 
 fn petites_listes(nom: &str, texte: &str, appel: &str) { // toutes les listes de 0 à 6 valeurs, à l'ordre près : ce sont les cas de l'insertion
@@ -122,7 +122,7 @@ fn petites_listes(nom: &str, texte: &str, appel: &str) { // toutes les listes de
             let mut t = v; t.sort(); attendu += &t.iter().map(|x| format!("{x} ")).collect::<String>(); attendu.push('\n');
         }
     }
-    accepte(&[("p.last", &(src + "}")), (&format!("biblio/{nom}.last"), texte)], &attendu);
+    accepte(&[("p.jnv", &(src + "}")), (&format!("biblio/{nom}.jnv"), texte)], &attendu);
 }
 #[test]
 fn timsorted_petites_listes() { petites_listes("timsorted", TIMSORTED, "trie") }
@@ -149,32 +149,32 @@ fn comme_rust(tete: &str, appel: &str, biblio: &[(&str, &str)]) { // `appel` tri
     let mut attendu = String::new();
     for mut v in formes() { src += &format!("essai(&mut [{}])\n", liste(&v)); v.sort(); attendu += &v.iter().map(|x| format!("{x} ")).collect::<String>(); attendu.push('\n') }
     src.push('}');
-    accepte(&[&[("p.last", &src[..])], biblio].concat(), &attendu);
+    accepte(&[&[("p.jnv", &src[..])], biblio].concat(), &attendu);
 }
 
 #[test]
-fn timsorted_comme_rust() { comme_rust("using biblio.timsorted", "trie(v)", &[("biblio/timsorted.last", TIMSORTED)]) }
+fn timsorted_comme_rust() { comme_rust("using biblio.timsorted", "trie(v)", &[("biblio/timsorted.jnv", TIMSORTED)]) }
 
 #[test]
-fn notimesorted_comme_rust() { comme_rust("using biblio.notimesorted", "trie_sans_saut(v)", &[("biblio/notimesorted.last", NOTIMESORTED)]) }
+fn notimesorted_comme_rust() { comme_rust("using biblio.notimesorted", "trie_sans_saut(v)", &[("biblio/notimesorted.jnv", NOTIMESORTED)]) }
 
 #[test]
-fn quicksort_de_la_course_comme_rust() { comme_rust(include_str!("course/tri.last").split("func main()").next().unwrap(), "val n = v.len tri(v, &0, &n)", &[]) }
+fn quicksort_de_la_course_comme_rust() { comme_rust(include_str!("course/tri.jnv").split("func main()").next().unwrap(), "val n = v.len tri(v, &0, &n)", &[]) }
 
 #[test]
 fn les_deux_tris_ensemble() { // des noms différents : un même programme peut se servir des deux
     let p = |c: &str| format!("using biblio.timsorted using biblio.notimesorted func main() {{ val v = [5, 3, 9] val w = [8, 2, 4] trie(&mut v) trie_sans_saut(&mut w) {c} }}");
-    let b = [("biblio/timsorted.last", TIMSORTED), ("biblio/notimesorted.last", NOTIMESORTED)];
-    accepte(&[&[("p.last", &p("if v[0] > v[2] or w[0] > w[1] or w[1] > w[2] { write 1 / 0 } write v[0], v[1], v[2], w[0], w[1], w[2]")[..])], &b[..]].concat(), "359248");
-    refuse(&[&[("p.last", &p("if v[0] > w[0] { write 1 / 0 }")[..])], &b[..]].concat(), "diviseur");
+    let b = [("biblio/timsorted.jnv", TIMSORTED), ("biblio/notimesorted.jnv", NOTIMESORTED)];
+    accepte(&[&[("p.jnv", &p("if v[0] > v[2] or w[0] > w[1] or w[1] > w[2] { write 1 / 0 } write v[0], v[1], v[2], w[0], w[1], w[2]")[..])], &b[..]].concat(), "359248");
+    refuse(&[&[("p.jnv", &p("if v[0] > w[0] { write 1 / 0 }")[..])], &b[..]].concat(), "diviseur");
 }
 
 #[test]
 fn timsorted_preuve_utile() {
     // ce que le contrat promet sert à l'appelant : la première case est la plus petite des deux
     let p = |c: &str| format!("using biblio.timsorted func main() {{ val v = [5, 3, 9] trie(&mut v) {c} }}");
-    accepte(&[("p.last", &p("if v[0] > v[1] or v[1] > v[2] or v[0] > v[2] { write 1 / 0 } write v[0], v[1], v[2]")), ("biblio/timsorted.last", TIMSORTED)], "359");
-    refuse(&[("p.last", &p("if v[0] == v[1] { write 1 / 0 }")), ("biblio/timsorted.last", TIMSORTED)], "diviseur");
+    accepte(&[("p.jnv", &p("if v[0] > v[1] or v[1] > v[2] or v[0] > v[2] { write 1 / 0 } write v[0], v[1], v[2]")), ("biblio/timsorted.jnv", TIMSORTED)], "359");
+    refuse(&[("p.jnv", &p("if v[0] == v[1] { write 1 / 0 }")), ("biblio/timsorted.jnv", TIMSORTED)], "diviseur");
 }
 
 #[test]
@@ -202,10 +202,10 @@ fn notimesorted_sabote() {
     ]);
 }
 fn sabote(nom: &str, texte: &str, appel: &str, erreurs: &[(&str, &str)]) {
-    let fichier = format!("biblio/{nom}.last");
+    let fichier = format!("biblio/{nom}.jnv");
     let essai = |(bon, faux): &(&str, &str)| {
         assert_eq!(texte.matches(bon).count(), 1, "le sabotage vise une seule place : {bon}");
-        let r = essaie(&[("p.last", &format!("using biblio.{nom} func main() {{ val v = [2, 1] {appel}(&mut v) }}")), (&fichier, &texte.replace(bon, faux))]);
+        let r = essaie(&[("p.jnv", &format!("using biblio.{nom} func main() {{ val v = [2, 1] {appel}(&mut v) }}")), (&fichier, &texte.replace(bon, faux))]);
         if r.as_ref().is_err_and(|m| m.starts_with(&format!("dans {fichier}, ligne ")) && m.contains("preuve impossible")) { None } else { Some(format!("{bon} -> {faux} : {r:?}")) }
     };
     let rates: Vec<_> = std::thread::scope(|s| erreurs.chunks(4).map(|c| s.spawn(|| c.iter().filter_map(essai).collect::<Vec<_>>())).collect::<Vec<_>>().into_iter().flat_map(|f| f.join().unwrap()).collect());
@@ -217,5 +217,5 @@ fn timsorted_premiere_erreur() { // les preuves longues se partagent les cœurs 
     let deux = TIMSORTED.replace("{ m = pop s fusionne(v, &mut t, &g, &m, &b) }", "{ m = pop s }").replace("j = j - 1 v[o] = t[j]", "j = j - 1");
     assert_eq!(TIMSORTED.lines().zip(deux.lines()).filter(|(a, b)| a != b).count(), 2, "les deux sabotages doivent avoir eu lieu");
     let premiere = 1 + TIMSORTED[..TIMSORTED.find("while encore == 1").unwrap()].matches('\n').count();
-    for _ in 0..5 { refuse(&[("p.last", "using biblio.timsorted func main() { val v = [2, 1] trie(&mut v) }"), ("biblio/timsorted.last", &deux)], &format!("dans biblio/timsorted.last, ligne {premiere},")) }
+    for _ in 0..5 { refuse(&[("p.jnv", "using biblio.timsorted func main() { val v = [2, 1] trie(&mut v) }"), ("biblio/timsorted.jnv", &deux)], &format!("dans biblio/timsorted.jnv, ligne {premiere},")) }
 }

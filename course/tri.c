@@ -1,4 +1,4 @@
-// Même quicksort que tri.last. Argument : main (écrit à la main), fourni (qsort) ou rien (pas de tri).
+// Même quicksort que tri.jnv. Argument : main (écrit à la main), fourni (qsort) ou rien (pas de tri).
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>

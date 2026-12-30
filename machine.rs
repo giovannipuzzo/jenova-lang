@@ -1,4 +1,4 @@
-// LGP, le code machine : chaque fonction atteinte depuis `main` devient du x86-64 en mémoire, une version par jeu de
+// Jénova, le code machine : chaque fonction atteinte depuis `main` devient du x86-64 en mémoire, une version par jeu de
 // types. Rien n'est vérifié à l'exécution, sauf la place sur la pile et la mémoire libre : le reste est déjà prouvé.
 use crate::lecture::*;
 

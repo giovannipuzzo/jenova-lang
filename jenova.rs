@@ -1,7 +1,7 @@
-// LAST GALERIAN PROGRAM (LGP), en l'honneur du jeu Galerians sur PlayStation. Fichiers « .last ».
+// JÉNOVA, en l'honneur de Jénova, du jeu Final Fantasy VII. Fichiers « .jnv ».
 // Un langage dont chaque programme est prouvé avant de tourner, avec la mémoire de Rust, compilé en code machine.
 //
-//   prog  = { "using" nom { "." nom } }               (`using a.b` : les fonctions et les types de a/b.last)
+//   prog  = { "using" nom { "." nom } }               (`using a.b` : les fonctions et les types de a/b.jnv)
 //           { "type" nom [ gen ] "{" [ nom ":" type { "," nom ":" type } ] "}"
 //           | "func" nom [ gen ] "(" [ param { "," param } ] ")" { "require" expr | "ensure" expr | "down" expr } bloc }
 //   gen   = "[" nom { "," nom } "]"
@@ -22,7 +22,7 @@
 //   place = nom { "^" | "[" expr "]" | "." nom }
 //
 // Le premier mot suffit toujours à choisir la règle : LL(1), aucun retour arrière, aucun « ; ».
-// Un `using` se cherche à côté du fichier qui le contient, puis à côté de `lgp`. Une bibliothèque est prouvée comme le reste ;
+// Un `using` se cherche à côté du fichier qui le contient, puis à côté de `jenova`. Une bibliothèque est prouvée comme le reste ;
 // ses noms ne gênent pas ceux du programme, et ce qu'elle utilise elle-même reste invisible.
 // Ordre de travail, arrêt au premier échec : 1. les contrats de tous les fichiers, sans lire un seul corps ; 2. la lecture
 // des corps ; 3. les preuves ; 4. le code machine ; 5. l'exécution. Les étapes 1, 2 et 3 se partagent tous les cœurs :
@@ -76,9 +76,9 @@ struct Bilan { contrats: Duration, analyse: Duration, preuves: Duration, code: D
 // Trouve une bibliothèque : du fichier qui l'utilise et du nom voulu, au fichier et à son texte.
 type Cherche<'x> = &'x (dyn Fn(&Path, &str) -> Result<(PathBuf, String), String> + Sync);
 fn sur_disque(depuis: &Path, nom: &str) -> Result<(PathBuf, String), String> {
-    let lgp = std::env::current_exe().unwrap_or_default();
-    let trouve = [depuis, &lgp].into_iter().filter_map(|f| Some(f.parent()?.join(nom))).find(|c| c.is_file());
-    let c = trouve.ok_or_else(|| format!("bibliothèque `{nom}` introuvable, ni à côté de ce fichier, ni à côté de `lgp`"))?;
+    let jenova = std::env::current_exe().unwrap_or_default();
+    let trouve = [depuis, &jenova].into_iter().filter_map(|f| Some(f.parent()?.join(nom))).find(|c| c.is_file());
+    let c = trouve.ok_or_else(|| format!("bibliothèque `{nom}` introuvable, ni à côté de ce fichier, ni à côté de `jenova`"))?;
     c.canonicalize().and_then(|c| { let t = std::fs::read_to_string(&c)?; Ok((c, t)) }).map_err(|e| format!("bibliothèque `{nom}` illisible : {e}"))
 }
 #[cfg(test)]
@@ -163,7 +163,7 @@ fn compile(chemin: &Path, src: &str, modes: &[Mode], direct: bool, cherche: Cher
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let Some(chemin) = args.iter().find(|a| !a.starts_with("--")) else { eprintln!("usage : lgp fichier.last [--verifier | --temoin]"); std::process::exit(2) };
+    let Some(chemin) = args.iter().find(|a| !a.starts_with("--")) else { eprintln!("usage : jenova fichier.jnv [--verifier | --temoin]"); std::process::exit(2) };
     let mode = if args.iter().any(|a| a == "--verifier") { Mode::Verifier } else if args.iter().any(|a| a == "--temoin") { Mode::Temoin } else { Mode::Machine };
     let src = std::fs::read_to_string(chemin).unwrap_or_else(|e| { eprintln!("{chemin} : {e}"); std::process::exit(2) });
     let ici = Path::new(chemin).canonicalize().unwrap_or_else(|_| chemin.into());

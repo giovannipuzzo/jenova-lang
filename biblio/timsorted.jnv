@@ -5,7 +5,7 @@
 # moitié de la liste ; jusqu'à 20 éléments, un tri par insertion suffit, sans rien réserver.
 #
 # Prouvé avant de lancer : le résultat est trié, aucun indice ne sort de la liste, rien ne déborde, et le tri finit.
-# Pas prouvé, faute de mot pour le dire en LGP : ce sont les mêmes éléments qu'au départ. Les tests le contrôlent.
+# Pas prouvé, faute de mot pour le dire en Jénova : ce sont les mêmes éléments qu'au départ. Les tests le contrôlent.
 
 func trie(v: &mut vec int)
   ensure v.len == old v.len

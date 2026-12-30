@@ -1,57 +1,57 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 642" width="760" height="642" role="img" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="14">
-<title>Les deux tris de LGP</title><desc>Au hasard : LGP notimesorted 90,9 ms, LGP timsorted 314,6 ms, Rust sort_unstable 54,3 ms, Rust sort 91,6 ms ; Presque triée : LGP notimesorted 76,5 ms, LGP timsorted 46,9 ms, Rust sort_unstable 54,0 ms, Rust sort 117,3 ms ; 10 listes triées bout à bout : LGP notimesorted 55,5 ms, LGP timsorted 18,1 ms, Rust sort_unstable 52,1 ms, Rust sort 39,9 ms ; Déjà triée : LGP notimesorted 69,1 ms, LGP timsorted 2,3 ms, Rust sort_unstable 1,7 ms, Rust sort 2,0 ms ; Triée à l&#x27;envers : LGP notimesorted 70,5 ms, LGP timsorted 4,0 ms, Rust sort_unstable 3,1 ms, Rust sort 3,4 ms</desc>
+<title>Les deux tris de Jénova</title><desc>Au hasard : Jénova notimesorted 90,9 ms, Jénova timsorted 314,6 ms, Rust sort_unstable 54,3 ms, Rust sort 91,6 ms ; Presque triée : Jénova notimesorted 76,5 ms, Jénova timsorted 46,9 ms, Rust sort_unstable 54,0 ms, Rust sort 117,3 ms ; 10 listes triées bout à bout : Jénova notimesorted 55,5 ms, Jénova timsorted 18,1 ms, Rust sort_unstable 52,1 ms, Rust sort 39,9 ms ; Déjà triée : Jénova notimesorted 69,1 ms, Jénova timsorted 2,3 ms, Rust sort_unstable 1,7 ms, Rust sort 2,0 ms ; Triée à l&#x27;envers : Jénova notimesorted 70,5 ms, Jénova timsorted 4,0 ms, Rust sort_unstable 3,1 ms, Rust sort 3,4 ms</desc>
 <rect width="760" height="642" rx="8" fill="#ffffff"/>
-<text x="20" y="32" font-size="18" font-weight="600" fill="#191919">Les deux tris de LGP</text>
+<text x="20" y="32" font-size="18" font-weight="600" fill="#191919">Les deux tris de Jénova</text>
 <text x="20" y="54" fill="#666666">Leur temps selon l&#x27;ordre de départ de la liste. Les tris de Rust servent de repère.</text>
-<path d="M200 100V602" stroke="#c2c2c2"/>
-<rect x="20" y="72" width="12" height="12" rx="3" fill="#257de0"/><text x="38" y="83" fill="#191919">LGP notimesorted</text>
-<rect x="178" y="72" width="12" height="12" rx="3" fill="#f47230"/><text x="196" y="83" fill="#191919">LGP timsorted</text>
-<rect x="315" y="72" width="12" height="12" rx="3" fill="#8c8c8c"/><text x="333" y="83" fill="#191919">Rust sort_unstable</text>
-<rect x="487" y="72" width="12" height="12" rx="3" fill="#4d4d4d"/><text x="505" y="83" fill="#191919">Rust sort</text>
-<text x="188" y="156" text-anchor="end" fill="#191919">Au hasard</text>
-<path d="M200 108h131.8a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-131.8z" fill="#257de0"/>
-<text x="343.8" y="123" fill="#191919">90,9 ms</text>
-<path d="M200 130h466.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-466.0z" fill="#f47230"/>
+<path d="M225 100V602" stroke="#c2c2c2"/>
+<rect x="20" y="72" width="12" height="12" rx="3" fill="#257de0"/><text x="38" y="83" fill="#191919">Jénova notimesorted</text>
+<rect x="199" y="72" width="12" height="12" rx="3" fill="#f47230"/><text x="217" y="83" fill="#191919">Jénova timsorted</text>
+<rect x="357" y="72" width="12" height="12" rx="3" fill="#8c8c8c"/><text x="375" y="83" fill="#191919">Rust sort_unstable</text>
+<rect x="529" y="72" width="12" height="12" rx="3" fill="#4d4d4d"/><text x="547" y="83" fill="#191919">Rust sort</text>
+<text x="213" y="156" text-anchor="end" fill="#191919">Au hasard</text>
+<path d="M225 108h124.6a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-124.6z" fill="#257de0"/>
+<text x="361.6" y="123" fill="#191919">90,9 ms</text>
+<path d="M225 130h441.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-441.0z" fill="#f47230"/>
 <text x="678.0" y="145" fill="#191919">314,6 ms</text>
-<path d="M200 152h77.1a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-77.1z" fill="#8c8c8c"/>
-<text x="289.1" y="167" fill="#191919">54,3 ms</text>
-<path d="M200 174h132.8a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-132.8z" fill="#4d4d4d"/>
-<text x="344.8" y="189" fill="#191919">91,6 ms</text>
-<text x="188" y="256" text-anchor="end" fill="#191919">Presque triée</text>
-<path d="M200 208h110.3a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-110.3z" fill="#257de0"/>
-<text x="322.3" y="223" fill="#191919">76,5 ms</text>
-<path d="M200 230h66.1a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-66.1z" fill="#f47230"/>
-<text x="278.1" y="245" fill="#191919">46,9 ms</text>
-<path d="M200 252h76.7a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-76.7z" fill="#8c8c8c"/>
-<text x="288.7" y="267" fill="#191919">54,0 ms</text>
-<path d="M200 274h171.2a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-171.2z" fill="#4d4d4d"/>
-<text x="383.2" y="289" fill="#191919">117,3 ms</text>
-<text x="188" y="356" text-anchor="end" fill="#191919">10 listes triées bout à bout</text>
-<path d="M200 308h78.9a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-78.9z" fill="#257de0"/>
-<text x="290.9" y="323" fill="#191919">55,5 ms</text>
-<path d="M200 330h23.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-23.0z" fill="#f47230"/>
-<text x="235.0" y="345" fill="#191919">18,1 ms</text>
-<path d="M200 352h73.8a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-73.8z" fill="#8c8c8c"/>
-<text x="285.8" y="367" fill="#191919">52,1 ms</text>
-<path d="M200 374h55.6a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-55.6z" fill="#4d4d4d"/>
-<text x="267.6" y="389" fill="#191919">39,9 ms</text>
-<text x="188" y="456" text-anchor="end" fill="#191919">Déjà triée</text>
-<path d="M200 408h99.2a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-99.2z" fill="#257de0"/>
-<text x="311.2" y="423" fill="#191919">69,1 ms</text>
-<path d="M200 430h0.0a3.44 3.44 0 0 1 3.44 3.44v13.1a3.44 3.44 0 0 1 -3.44 3.44h0.0z" fill="#f47230"/>
-<text x="211.4" y="445" fill="#191919">2,3 ms</text>
-<path d="M200 452h0.0a2.54 2.54 0 0 1 2.54 2.54v14.9a2.54 2.54 0 0 1 -2.54 2.54h0.0z" fill="#8c8c8c"/>
-<text x="210.5" y="467" fill="#191919">1,7 ms</text>
-<path d="M200 474h0.0a2.99 2.99 0 0 1 2.99 2.99v14a2.99 2.99 0 0 1 -2.99 2.99h0.0z" fill="#4d4d4d"/>
-<text x="211.0" y="489" fill="#191919">2,0 ms</text>
-<text x="188" y="556" text-anchor="end" fill="#191919">Triée à l&#x27;envers</text>
-<path d="M200 508h101.3a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-101.3z" fill="#257de0"/>
-<text x="313.3" y="523" fill="#191919">70,5 ms</text>
-<path d="M200 530h2.0a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-2.0z" fill="#f47230"/>
-<text x="214.0" y="545" fill="#191919">4,0 ms</text>
-<path d="M200 552h0.6a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-0.6z" fill="#8c8c8c"/>
-<text x="212.6" y="567" fill="#191919">3,1 ms</text>
-<path d="M200 574h1.1a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-1.1z" fill="#4d4d4d"/>
-<text x="213.1" y="589" fill="#191919">3,4 ms</text>
-<text x="20" y="628" font-size="12" fill="#666666">5 millions de nombres, en millisecondes. Preuve des tris de LGP non comptée : 0,2 s.</text>
+<path d="M225 152h72.8a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-72.8z" fill="#8c8c8c"/>
+<text x="309.8" y="167" fill="#191919">54,3 ms</text>
+<path d="M225 174h125.6a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-125.6z" fill="#4d4d4d"/>
+<text x="362.6" y="189" fill="#191919">91,6 ms</text>
+<text x="213" y="256" text-anchor="end" fill="#191919">Presque triée</text>
+<path d="M225 208h104.2a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-104.2z" fill="#257de0"/>
+<text x="341.2" y="223" fill="#191919">76,5 ms</text>
+<path d="M225 230h62.3a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-62.3z" fill="#f47230"/>
+<text x="299.3" y="245" fill="#191919">46,9 ms</text>
+<path d="M225 252h72.4a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-72.4z" fill="#8c8c8c"/>
+<text x="309.4" y="267" fill="#191919">54,0 ms</text>
+<path d="M225 274h161.9a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-161.9z" fill="#4d4d4d"/>
+<text x="398.9" y="289" fill="#191919">117,3 ms</text>
+<text x="213" y="356" text-anchor="end" fill="#191919">10 listes triées bout à bout</text>
+<path d="M225 308h74.5a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-74.5z" fill="#257de0"/>
+<text x="311.5" y="323" fill="#191919">55,5 ms</text>
+<path d="M225 330h21.6a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-21.6z" fill="#f47230"/>
+<text x="258.6" y="345" fill="#191919">18,1 ms</text>
+<path d="M225 352h69.7a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-69.7z" fill="#8c8c8c"/>
+<text x="306.7" y="367" fill="#191919">52,1 ms</text>
+<path d="M225 374h52.4a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-52.4z" fill="#4d4d4d"/>
+<text x="289.4" y="389" fill="#191919">39,9 ms</text>
+<text x="213" y="456" text-anchor="end" fill="#191919">Déjà triée</text>
+<path d="M225 408h93.7a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-93.7z" fill="#257de0"/>
+<text x="330.7" y="423" fill="#191919">69,1 ms</text>
+<path d="M225 430h0.0a3.25 3.25 0 0 1 3.25 3.25v13.5a3.25 3.25 0 0 1 -3.25 3.25h0.0z" fill="#f47230"/>
+<text x="236.3" y="445" fill="#191919">2,3 ms</text>
+<path d="M225 452h0.0a2.4 2.4 0 0 1 2.4 2.4v15.2a2.4 2.4 0 0 1 -2.4 2.4h0.0z" fill="#8c8c8c"/>
+<text x="235.4" y="467" fill="#191919">1,7 ms</text>
+<path d="M225 474h0.0a2.83 2.83 0 0 1 2.83 2.83v14.3a2.83 2.83 0 0 1 -2.83 2.83h0.0z" fill="#4d4d4d"/>
+<text x="235.8" y="489" fill="#191919">2,0 ms</text>
+<text x="213" y="556" text-anchor="end" fill="#191919">Triée à l&#x27;envers</text>
+<path d="M225 508h95.7a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-95.7z" fill="#257de0"/>
+<text x="332.7" y="523" fill="#191919">70,5 ms</text>
+<path d="M225 530h1.7a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-1.7z" fill="#f47230"/>
+<text x="238.7" y="545" fill="#191919">4,0 ms</text>
+<path d="M225 552h0.4a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-0.4z" fill="#8c8c8c"/>
+<text x="237.4" y="567" fill="#191919">3,1 ms</text>
+<path d="M225 574h0.8a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-0.8z" fill="#4d4d4d"/>
+<text x="237.8" y="589" fill="#191919">3,4 ms</text>
+<text x="20" y="628" font-size="12" fill="#666666">5 millions de nombres, en millisecondes. Preuve des tris de Jénova non comptée : 0,2 s.</text>
 </svg>

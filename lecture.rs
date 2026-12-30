@@ -1,4 +1,4 @@
-// LGP, lecture du source : lexer SIMD, puis syntaxe et types en un seul passage.
+// Jénova, lecture du source : lexer SIMD, puis syntaxe et types en un seul passage.
 use std::{cell::RefCell, collections::HashMap, ops::{Deref, DerefMut}};
 
 pub type Id = u32; // numéro de nœud dans l'arbre d'une fonction
@@ -335,12 +335,12 @@ impl<'a> Deref for Parser<'a, '_> { type Target = Lexer<'a>; fn deref(&self) -> 
 impl<'a> DerefMut for Parser<'a, '_> { fn deref_mut(&mut self) -> &mut Lexer<'a> { &mut self.l } }
 
 // ───────────────────────────── Les lectures ─────────────────────────────
-pub fn utilise(src: &str, debut: usize) -> Res<(usize, Vec<(Pos, String)>)> { // 0. les `using` d'un fichier : `a.b` y désigne a/b.last
+pub fn utilise(src: &str, debut: usize) -> Res<(usize, Vec<(Pos, String)>)> { // 0. les `using` d'un fichier : `a.b` y désigne a/b.jnv
     let (mut l, mut v) = (Lexer::neuf(src, debut), vec![]);
     while l.mange("using") {
         let (p, mut nom) = (l.ici(), l.nom()?.to_string());
         while l.mange(".") { nom.push('/'); nom.push_str(l.nom()?) }
-        v.push((p, nom + ".last"));
+        v.push((p, nom + ".jnv"));
     }
     Ok((l.a, v))
 }

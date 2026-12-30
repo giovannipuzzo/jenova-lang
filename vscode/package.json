@@ -1,17 +1,17 @@
 {
-  "name": "last-galerian-program",
-  "displayName": "Last Galerian Program (.last)",
-  "description": "Couleurs, crochets et commentaires pour les fichiers .last",
-  "version": "1.1.0",
-  "publisher": "lgp",
+  "name": "jenova",
+  "displayName": "Jénova (.jnv)",
+  "description": "Couleurs, crochets et commentaires pour les fichiers .jnv",
+  "version": "2.0.0",
+  "publisher": "jenova",
   "engines": { "vscode": "^1.60.0" },
   "categories": ["Programming Languages"],
   "contributes": {
     "languages": [
-      { "id": "last", "aliases": ["Last Galerian Program", "LGP"], "extensions": [".last"], "configuration": "./language-configuration.json" }
+      { "id": "jenova", "aliases": ["Jénova", "jenova"], "extensions": [".jnv"], "configuration": "./language-configuration.json" }
     ],
     "grammars": [
-      { "language": "last", "scopeName": "source.last", "path": "./syntaxes/last.tmLanguage.json" }
+      { "language": "jenova", "scopeName": "source.jenova", "path": "./syntaxes/jenova.tmLanguage.json" }
     ]
   }
 }

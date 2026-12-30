@@ -1,4 +1,4 @@
-// LGP, la machine témoin : elle interprète l'arbre en contrôlant tout, y compris chaque contrat que le vérificateur
+// Jénova, la machine témoin : elle interprète l'arbre en contrôlant tout, y compris chaque contrat que le vérificateur
 // dit avoir prouvé. Lente mais simple, elle sert à vérifier le vérificateur et le code machine.
 use crate::lecture::*;
 

@@ -1,4 +1,4 @@
-# Se servir d'une bibliothèque externe : biblio/timsorted.last. Lancer : lgp using.last
+# Se servir d'une bibliothèque externe : biblio/timsorted.jnv. Lancer : jenova using.jnv
 using biblio.timsorted
 
 func main() {

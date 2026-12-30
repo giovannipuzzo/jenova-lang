@@ -1,9 +1,9 @@
-# Last Galerian Program (LGP)
+# Jénova
 
-Un petit langage de programmation qui **prouve chaque programme avant de le lancer**, gère la mémoire comme Rust et produit directement du code machine. Ses fichiers finissent en `.last`.
+Un petit langage de programmation qui **prouve chaque programme avant de le lancer**, gère la mémoire comme Rust et produit directement du code machine. Ses fichiers finissent en `.jnv`.
 
 > [!WARNING]
-> **LGP est un langage expérimental, un prototype.** Il sert à explorer une idée, pas à écrire de vrais logiciels. La syntaxe peut changer sans prévenir, il n'y a ni vraie bibliothèque standard ni nombres à virgule, et le compilateur lui-même n'est pas prouvé : il peut contenir des erreurs. Voir [les limites](#limites).
+> **Jénova est un langage expérimental, un prototype.** Il sert à explorer une idée, pas à écrire de vrais logiciels. La syntaxe peut changer sans prévenir, il n'y a ni vraie bibliothèque standard ni nombres à virgule, et le compilateur lui-même n'est pas prouvé : il peut contenir des erreurs. Voir [les limites](#limites).
 
 ## L'idée
 
@@ -40,11 +40,11 @@ ligne 18, colonne 3 : preuve impossible : require `n^ > 0` de `moyenne`
   |   ^
 ```
 
-## Ce que LGP apporte par rapport à C, C++ et Rust
+## Ce que Jénova apporte par rapport à C, C++ et Rust
 
 La différence tient surtout au **moment** où une erreur est découverte. « Refusé » veut dire que le programme ne démarre pas.
 
-| Erreur dans le programme | C et C++ | Rust (sans `unsafe`) | LGP |
+| Erreur dans le programme | C et C++ | Rust (sans `unsafe`) | Jénova |
 |---|---|---|---|
 | Indice hors d'un tableau | comportement indéfini | arrêt pendant l'exécution | **refusé** |
 | Division par zéro | comportement indéfini, souvent un plantage | arrêt pendant l'exécution | **refusé** |
@@ -57,7 +57,7 @@ La différence tient surtout au **moment** où une erreur est découverte. « Re
 | `RefCell` empruntée deux fois | sans équivalent | arrêt pendant l'exécution | **refusé** |
 | Cycle de pointeurs partagés, jamais libéré | possible (`shared_ptr`) | possible (`Rc`) | **refusé** |
 
-La colonne C et C++ décrit le langage seul. Des outils séparés, comme Frama-C pour C ou Kani et Creusot pour Rust, permettent aussi de prouver des programmes. Dans LGP, la preuve fait partie du langage et n'est jamais facultative.
+La colonne C et C++ décrit le langage seul. Des outils séparés, comme Frama-C pour C ou Kani et Creusot pour Rust, permettent aussi de prouver des programmes. Dans Jénova, la preuve fait partie du langage et n'est jamais facultative.
 
 **Face à C et C++**
 - La mémoire est libérée toute seule, sans `free`, sans `delete` et sans ramasse-miettes.
@@ -72,7 +72,7 @@ La colonne C et C++ décrit le langage seul. Des outils séparés, comme Frama-C
 **Ce que C, C++ et Rust font mieux**
 - À peu près tout le reste : bibliothèques, outils, documentation, processeurs pris en charge, années d'usage réel.
 - Leurs compilateurs optimisent davantage (voir les mesures).
-- Ils acceptent des programmes justes que LGP refuse, faute de réussir à les prouver. Ici, il faut souvent aider le prouveur avec un `keep` ou un `require`.
+- Ils acceptent des programmes justes que Jénova refuse, faute de réussir à les prouver. Ici, il faut souvent aider le prouveur avec un `keep` ou un `require`.
 
 ## Performances
 
@@ -80,44 +80,44 @@ Mesures du 30 décembre 2026. Quatre mesures différentes, à ne pas mélanger :
 
 - **Même quicksort, écrit à la main :** tous les langages suivent le même algorithme. On compare les langages.
 - **Tri fourni :** chacun utilise le tri qu'il a déjà. On compare ce qu'on obtient dans la vraie vie.
-- **Les deux tris de LGP :** l'ordre de départ de la liste change. On voit lequel choisir.
-- **Cinq autres programmes :** LGP face à Rust, ailleurs que dans les tris.
+- **Les deux tris de Jénova :** l'ordre de départ de la liste change. On voit lequel choisir.
+- **Cinq autres programmes :** Jénova face à Rust, ailleurs que dans les tris.
 
 ### Même quicksort, écrit à la main
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/quicksort-sombre.svg">
-  <img alt="Même quicksort, écrit à la main, 5 millions de nombres : C 248,9 ms, Rust 253,7 ms, LGP 257,8 ms, Kova sans contrôles 266,6 ms, C++ 268,4 ms, Java 325,3 ms, Kova 352,1 ms, Python 5 054,2 ms" src="images/quicksort-clair.svg">
+  <img alt="Même quicksort, écrit à la main, 5 millions de nombres : C 248,9 ms, Rust 253,7 ms, Jénova 257,8 ms, Kova sans contrôles 266,6 ms, C++ 268,4 ms, Java 325,3 ms, Kova 352,1 ms, Python 5 054,2 ms" src="images/quicksort-clair.svg">
 </picture>
 
-LGP est à 4 % de C et à 2 % de Rust. En plus, il a prouvé avant de lancer que le tri ne sort jamais du tableau, ne déborde pas et se termine. Pour ce quicksort, il ne prouve pas que le résultat est trié : cela, c'est contrôlé en comparant les résultats de tous les langages.
+Jénova est à 4 % de C et à 2 % de Rust. En plus, il a prouvé avant de lancer que le tri ne sort jamais du tableau, ne déborde pas et se termine. Pour ce quicksort, il ne prouve pas que le résultat est trié : cela, c'est contrôlé en comparant les résultats de tous les langages.
 
-[Kova](https://github.com/kovalang-org/kova) apparaît deux fois. Dans son réglage normal, il vérifie les indices et les débordements pendant l'exécution, ce que LGP n'a pas à faire puisqu'il les a prouvés avant. Une option de Kova retire ces contrôles : il n'est alors plus qu'à 3,4 % de LGP, mais un indice faux devient un comportement indéfini, comme en C.
+[Kova](https://github.com/kovalang-org/kova) apparaît deux fois. Dans son réglage normal, il vérifie les indices et les débordements pendant l'exécution, ce que Jénova n'a pas à faire puisqu'il les a prouvés avant. Une option de Kova retire ces contrôles : il n'est alors plus qu'à 3,4 % de Jénova, mais un indice faux devient un comportement indéfini, comme en C.
 
-Java met 26 % de temps de plus que LGP. Lui aussi vérifie les indices pendant l'exécution, et il compile le programme pendant qu'il tourne.
+Java met 26 % de temps de plus que Jénova. Lui aussi vérifie les indices pendant l'exécution, et il compile le programme pendant qu'il tourne.
 
 ### Tri fourni
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/tri_fourni-sombre.svg">
-  <img alt="Tri fourni, 5 millions de nombres : Rust sort_unstable 55,6 ms, LGP biblio.notimesorted 89,3 ms, Kova sort 141,1 ms, Java Arrays.sort 289,9 ms, C++ std::sort 294,6 ms, LGP biblio.timsorted 314,8 ms, C qsort 436,2 ms, Python list.sort 1 083,4 ms" src="images/tri_fourni-clair.svg">
+  <img alt="Tri fourni, 5 millions de nombres : Rust sort_unstable 55,6 ms, Jénova biblio.notimesorted 89,3 ms, Kova sort 141,1 ms, Java Arrays.sort 289,9 ms, C++ std::sort 294,6 ms, Jénova biblio.timsorted 314,8 ms, C qsort 436,2 ms, Python list.sort 1 083,4 ms" src="images/tri_fourni-clair.svg">
 </picture>
 
-LGP a deux tris, écrits en LGP dans [ses bibliothèques](#les-deux-tris-de-lgp). Sur des nombres au hasard, `notimesorted` est 1,6 fois plus rapide que le tri de Kova et 3,2 fois plus que celui de Java, mais celui de Rust le bat de 1,6 fois. `timsorted` arrive juste derrière C++.
+Jénova a deux tris, écrits en Jénova dans [ses bibliothèques](#les-deux-tris-de-jénova). Sur des nombres au hasard, `notimesorted` est 1,6 fois plus rapide que le tri de Kova et 3,2 fois plus que celui de Java, mais celui de Rust le bat de 1,6 fois. `timsorted` arrive juste derrière C++.
 
 Le graphique ne compte pas la preuve de la bibliothèque, refaite à chaque lancement : environ 0,2 s. En la comptant, `notimesorted` serait au niveau de Java et de C++, et `timsorted` passerait derrière C.
 
-### Les deux tris de LGP
+### Les deux tris de Jénova
 
 La vitesse d'un tri dépend beaucoup de l'ordre de départ, et ces deux-là se complètent.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/formes-sombre.svg">
-  <img alt="Les deux tris de LGP. Dans l'ordre : LGP notimesorted, LGP timsorted, Rust sort_unstable, Rust sort. au hasard : 90,9, 314,6, 54,3, 91,6 ms ; presque triée : 76,5, 46,9, 54,0, 117,3 ms ; 10 listes triées bout à bout : 55,5, 18,1, 52,1, 39,9 ms ; déjà triée : 69,1, 2,3, 1,7, 2,0 ms ; triée à l'envers : 70,5, 4,0, 3,1, 3,4 ms" src="images/formes-clair.svg">
+  <img alt="Les deux tris de Jénova. Dans l'ordre : Jénova notimesorted, Jénova timsorted, Rust sort_unstable, Rust sort. au hasard : 90,9, 314,6, 54,3, 91,6 ms ; presque triée : 76,5, 46,9, 54,0, 117,3 ms ; 10 listes triées bout à bout : 55,5, 18,1, 52,1, 39,9 ms ; déjà triée : 69,1, 2,3, 1,7, 2,0 ms ; triée à l'envers : 70,5, 4,0, 3,1, 3,4 ms" src="images/formes-clair.svg">
 </picture>
 
-- **[`notimesorted`](biblio/notimesorted.last)** est un quicksort pour les listes en désordre. Il déplace chaque nombre sans se demander s'il le faut : le processeur n'a rien à deviner, donc jamais à recommencer.
-- **[`timsorted`](biblio/timsorted.last)** est un tri fusion inspiré de [timsort](https://fr.wikipedia.org/wiki/Timsort). Il repère les parties déjà triées et les fusionne. C'est le plus rapide des quatre sur une liste presque triée ou faite de plusieurs listes triées, et le plus lent au hasard.
+- **[`notimesorted`](biblio/notimesorted.jnv)** est un quicksort pour les listes en désordre. Il déplace chaque nombre sans se demander s'il le faut : le processeur n'a rien à deviner, donc jamais à recommencer.
+- **[`timsorted`](biblio/timsorted.jnv)** est un tri fusion inspiré de [timsort](https://fr.wikipedia.org/wiki/Timsort). Il repère les parties déjà triées et les fusionne. C'est le plus rapide des quatre sur une liste presque triée ou faite de plusieurs listes triées, et le plus lent au hasard.
 
 « Presque triée » veut dire ici qu'un nombre sur mille n'est pas à sa place. Ces temps sont ceux de l'exécution seule.
 
@@ -125,19 +125,19 @@ La vitesse d'un tri dépend beaucoup de l'ordre de départ, et ces deux-là se c
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/programmes-sombre.svg">
-  <img alt="Cinq autres programmes, LGP puis Rust. Boucle de calcul : 238,0, 250,9 ms ; Nombres premiers : 457,7, 456,7 ms ; Produit de matrices : 300,9, 300,8 ms ; push et pop : 75,3, 64,8 ms ; Fibonacci récursif : 186,6, 126,4 ms" src="images/programmes-clair.svg">
+  <img alt="Cinq autres programmes, Jénova puis Rust. Boucle de calcul : 238,0, 250,9 ms ; Nombres premiers : 457,7, 456,7 ms ; Produit de matrices : 300,9, 300,8 ms ; push et pop : 75,3, 64,8 ms ; Fibonacci récursif : 186,6, 126,4 ms" src="images/programmes-clair.svg">
 </picture>
 
-LGP est 5 % plus rapide que Rust sur la boucle de calcul et à égalité sur les nombres premiers et les matrices. Il est plus lent de 16 % pour `push` et `pop`, et de 48 % pour Fibonacci. Son temps comprend les preuves et la production du code machine.
+Jénova est 5 % plus rapide que Rust sur la boucle de calcul et à égalité sur les nombres premiers et les matrices. Il est plus lent de 16 % pour `push` et `pop`, et de 48 % pour Fibonacci. Son temps comprend les preuves et la production du code machine.
 
 ### Conditions
 
 - **Machine :** Intel Core i9-14900KF, Windows 11. Tout tourne sur un seul cœur, sauf Java.
 - **Compilateurs :** MSVC 14.51 (`/O2`) pour C et C++, rustc 1.100.1 (`opt-level=3`), Kova 0.3.1 (`--release`), Java 21.0.8 (OpenJDK de Microsoft, réglages d'origine), Python 3.15.2. GCC, Clang et les Java plus récents n'ont pas été essayés et pourraient donner d'autres temps.
-- **Méthode :** médiane de 11 passages (3 pour Python, 9 pour les deux tris de LGP), mêmes données et même résultat exigé partout. Le temps des deux bibliothèques de LGP est celui de l'exécution, affiché par `lgp`.
+- **Méthode :** médiane de 11 passages (3 pour Python, 9 pour les deux tris de Jénova), mêmes données et même résultat exigé partout. Le temps des deux bibliothèques de Jénova est celui de l'exécution, affiché par `jenova`.
 - **Java :** il compile à côté du programme pendant que le tri tourne, d'où ses autres cœurs. Limité à un seul, il mettrait 341 ms au lieu de 325 pour le quicksort et 328 ms au lieu de 290 pour `Arrays.sort`. Quand le même programme trie plusieurs listes de suite, `Arrays.sort` descend vers 255 ms.
 - **Écriture en Kova :** cinq variantes du même quicksort ont été essayées. Elles vont de 323 à 351 ms avec tous les contrôles, et de 266 à 307 ms sans. Le graphique montre la traduction la plus directe.
-- **Portée :** un seul ordinateur et des nombres au hasard. Seul le graphique des deux tris de LGP essaie d'autres ordres de départ.
+- **Portée :** un seul ordinateur et des nombres au hasard. Seul le graphique des deux tris de Jénova essaie d'autres ordres de départ.
 
 Pour refaire les mesures sous Windows, avec Python et Visual Studio installés (Kova et Java sont mesurés s'ils sont présents) :
 
@@ -151,30 +151,30 @@ Les relevés sont dans [`course/resultats.csv`](course/resultats.csv) et [`cours
 
 ## Essayer
 
-Il suffit de Rust, dans une version récente (testé avec la 1.100.1). LGP n'a aucune dépendance.
+Il suffit de Rust, dans une version récente (testé avec la 1.100.1). Jénova n'a aucune dépendance.
 
 ```powershell
-git clone https://github.com/giovannipuzzo/last-galerian-program
-cd last-galerian-program
-rustc --edition 2024 -O lgp.rs -o lgp.exe
-.\lgp.exe demo.last
+git clone https://github.com/giovannipuzzo/jenova-lang
+cd jenova-lang
+rustc --edition 2024 -O jenova.rs -o jenova.exe
+.\jenova.exe demo.jnv
 ```
 
 | Commande | Effet |
 |---|---|
-| `lgp fichier.last` | prouve, compile en mémoire et lance |
-| `lgp fichier.last --verifier` | prouve seulement |
-| `lgp fichier.last --temoin` | lance dans l'interpréteur qui recontrôle tout, lentement |
+| `jenova fichier.jnv` | prouve, compile en mémoire et lance |
+| `jenova fichier.jnv --verifier` | prouve seulement |
+| `jenova fichier.jnv --temoin` | lance dans l'interpréteur qui recontrôle tout, lentement |
 
-[`demo.last`](demo.last) montre presque tout le langage en 120 lignes, et [`using.last`](using.last) l'emploi d'une bibliothèque.
+[`demo.jnv`](demo.jnv) montre presque tout le langage en 120 lignes, et [`using.jnv`](using.jnv) l'emploi d'une bibliothèque.
 
 **Couleurs dans VS Code :**
 
 ```powershell
-code --install-extension .\last-galerian-program.vsix
+code --install-extension .\jenova.vsix
 ```
 
-Sur GitHub, qui ne connaît pas LGP, les fichiers `.last` empruntent les couleurs du langage Nim : c'est proche, mais seule l'extension VS Code colore tout le langage (`ret`, par exemple).
+Sur GitHub, qui ne connaît pas Jénova, les fichiers `.jnv` empruntent les couleurs du langage Nim : c'est proche, mais seule l'extension VS Code colore tout le langage (`ret`, par exemple).
 
 ## Le langage en bref
 
@@ -201,11 +201,11 @@ Sur GitHub, qui ne connaît pas LGP, les fichiers `.last` empruntent les couleur
 | Références | `&T`, `&mut T` |
 | À soi | `type Paire[A, B] { a: A, b: B }` |
 
-La grammaire complète est en tête de [`lgp.rs`](lgp.rs).
+La grammaire complète est en tête de [`jenova.rs`](jenova.rs).
 
 ## Les bibliothèques
 
-Une bibliothèque est un simple fichier `.last`. `using` donne accès à ses fonctions et à ses types :
+Une bibliothèque est un simple fichier `.jnv`. `using` donne accès à ses fonctions et à ses types :
 
 ```nim
 using biblio.timsorted
@@ -225,7 +225,7 @@ func bilan(v: &mut vec int)
 
 La division est acceptée parce que `trie` promet une liste triée : si la première note dépasse 0, la dernière aussi, quelle que soit la liste reçue. Sans l'appel à `trie`, le programme est refusé.
 
-- **Où LGP cherche :** `using biblio.timsorted` désigne `biblio/timsorted.last`, d'abord à côté du fichier qui l'utilise, puis à côté de `lgp.exe`.
+- **Où Jénova cherche :** `using biblio.timsorted` désigne `biblio/timsorted.jnv`, d'abord à côté du fichier qui l'utilise, puis à côté de `jenova.exe`.
 - **Aucune confiance aveugle :** la bibliothèque est prouvée à chaque lancement, comme le reste du programme.
 - **Des noms séparés :** deux fichiers peuvent avoir chacun leur fonction `f`. Un programme voit les noms des bibliothèques qu'il cite lui-même, pas ceux des bibliothèques qu'elles citent. Si deux d'entre elles offrent le même nom, l'appel est refusé.
 
@@ -239,25 +239,25 @@ Les deux bibliothèques fournies trient un `vec int` :
 | Pire cas | une liste faite exprès peut le rendre très lent | toujours rapide |
 
 - **Prouvé pour les deux :** le résultat est trié et de même longueur, aucun indice ne sort de la liste, rien ne déborde, le tri se termine.
-- **Testé, pas prouvé :** les nombres sont bien les mêmes qu'au départ. LGP n'a pas de mot pour le dire.
+- **Testé, pas prouvé :** les nombres sont bien les mêmes qu'au départ. Jénova n'a pas de mot pour le dire.
 
 ## Comment ça marche
 
 1. **Contrats :** tous les `require` et `ensure` sont vérifiés, sans lire le corps des fonctions. Un contrat impossible à respecter arrête tout ici.
 2. **Lecture** des corps, avec un analyseur lexical SIMD.
 3. **Preuves :** possession, emprunts, bornes, débordements, fin des boucles. Chaque fonction se prouve seule, donc sur tous les cœurs à la fois.
-4. **Code machine** x86-64, écrit en mémoire. Un `if` qui ne fait que changer une variable s'y traduit sans saut : le processeur n'a rien à deviner. La bibliothèque [`notimesorted`](biblio/notimesorted.last) en tire sa vitesse.
+4. **Code machine** x86-64, écrit en mémoire. Un `if` qui ne fait que changer une variable s'y traduit sans saut : le processeur n'a rien à deviner. La bibliothèque [`notimesorted`](biblio/notimesorted.jnv) en tire sa vitesse.
 5. **Exécution**, seulement si tout est prouvé.
 
 | Fichier | Rôle |
 |---|---|
-| [`lgp.rs`](lgp.rs) | grammaire et enchaînement des étapes |
+| [`jenova.rs`](jenova.rs) | grammaire et enchaînement des étapes |
 | [`lecture.rs`](lecture.rs) | analyse lexicale, syntaxe, types |
 | [`preuves.rs`](preuves.rs) | le prouveur |
 | [`verif.rs`](verif.rs) | possession, emprunts, contrats, terminaison |
 | [`machine.rs`](machine.rs) | code machine x86-64 |
 | [`temoin.rs`](temoin.rs) | interpréteur de contrôle |
-| [`biblio/notimesorted.last`](biblio/notimesorted.last), [`biblio/timsorted.last`](biblio/timsorted.last) | les deux tris, en LGP |
+| [`biblio/notimesorted.jnv`](biblio/notimesorted.jnv), [`biblio/timsorted.jnv`](biblio/timsorted.jnv) | les deux tris, en Jénova |
 | [`tests.rs`](tests.rs), [`limites.rs`](limites.rs), [`hasard.rs`](hasard.rs), [`biblio.rs`](biblio.rs) | tests |
 
 Le compilateur fait environ 3 350 lignes de Rust, sans compter les tests.
@@ -265,7 +265,7 @@ Le compilateur fait environ 3 350 lignes de Rust, sans compter les tests.
 ## Tests
 
 ```powershell
-rustc --edition 2024 -O --test lgp.rs -o tests.exe
+rustc --edition 2024 -O --test jenova.rs -o tests.exe
 .\tests.exe
 ```
 
@@ -277,11 +277,13 @@ Il y a 68 tests. Certains fabriquent des programmes au hasard et essaient toutes
 - **Compilateur non prouvé :** les tests ont déjà révélé des failles de sécurité mémoire et une fuite, corrigées depuis. D'autres peuvent rester.
 - **Pas de fichier `.exe` :** le code machine est refait en mémoire à chaque lancement.
 - **Testé sous Windows x86-64 seulement :** du code existe pour Linux x86-64, mais il n'a jamais été essayé. Sur un autre processeur, c'est l'interpréteur, bien plus lent, qui prend le relais.
-- **Deux bibliothèques fournies seulement**, deux tris. Il n'y a ni nombres à virgule, ni fichiers, ni saisie au clavier, ni réseau. `using` ne charge que du LGP, pas une bibliothèque écrite en C ou en Rust.
+- **Deux bibliothèques fournies seulement**, deux tris. Il n'y a ni nombres à virgule, ni fichiers, ni saisie au clavier, ni réseau. `using` ne charge que du Jénova, pas une bibliothèque écrite en C ou en Rust.
 - **Un seul `lock` à la fois**, pour rendre les blocages impossibles.
 - **Pile ou mémoire épuisée :** le programme s'arrête en cours de route, avec un message.
 - **Messages d'erreur** en français uniquement.
 
 ## Le nom
 
-C'est un hommage à *Galerians*, un jeu sorti sur la première PlayStation. Ce projet personnel n'a aucun lien avec les auteurs ni les éditeurs du jeu.
+C'est un hommage à Jénova, du jeu *Final Fantasy VII*. Ce projet personnel n'a aucun lien avec les auteurs ni les éditeurs du jeu, ni avec [Projekt J.E.N.O.V.A](https://github.com/Jenova-Framework/J.E.N.O.V.A), un outil pour écrire du C++ dans le moteur de jeu Godot.
+
+Jusqu'au 30 décembre 2026, le langage s'appelait Last Galerian Program (LGP) et ses fichiers finissaient en `.last`.

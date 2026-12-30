@@ -50,14 +50,14 @@ fn lexer_simd_identique() { // mêmes mots que l'autre, sur des sources quelconq
     for g in 1..4000 { let s = source_au_hasard(g * 0x9E37_79B9, 60); assert_eq!(Lexer::tous(&s), mots_un_a_un(&s), "{s:?}") }
     // un long texte plein de `=` : ce qui le suit ne doit rien garder du bloc où il a commencé
     for p in 0..64 { for n in 60..200 { let s = format!("{}\"{}\"==x{}", " ".repeat(p), "=".repeat(n), "\0".repeat(MARGE)); assert_eq!(Lexer::tous(&s), mots_un_a_un(&s), "{s:?}") } }
-    let demo = include_str!("demo.last").to_string() + &"\0".repeat(MARGE);
+    let demo = include_str!("demo.jnv").to_string() + &"\0".repeat(MARGE);
     assert_eq!(Lexer::tous(&demo), mots_un_a_un(&demo));
 }
 
 #[test]
 #[ignore = "mesure : ./tests.exe vitesse_du_lexer --ignored --nocapture"]
 fn vitesse_du_lexer() {
-    let src = match std::env::var("SOURCE") { Ok(f) => std::fs::read_to_string(f).unwrap(), _ => include_str!("demo.last").repeat(3000) } + &"\0".repeat(MARGE);
+    let src = match std::env::var("SOURCE") { Ok(f) => std::fs::read_to_string(f).unwrap(), _ => include_str!("demo.jnv").repeat(3000) } + &"\0".repeat(MARGE);
     let mesure = |f: &dyn Fn() -> (usize, u64)| (0..25).map(|_| { let t = std::time::Instant::now(); let n = std::hint::black_box(f()); (t.elapsed(), n) }).min().unwrap();
     let (simd, un) = (mesure(&|| Lexer::compte(&src)), mesure(&|| compte_un_a_un(&src)));
     assert_eq!(simd.1, un.1);

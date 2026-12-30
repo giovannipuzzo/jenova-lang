@@ -1,4 +1,4 @@
-// LGP, le vérificateur : possession, emprunts, durées de vie, contrats, terminaison et débordements.
+// Jénova, le vérificateur : possession, emprunts, durées de vie, contrats, terminaison et débordements.
 // Il exécute chaque fonction une fois, sur des valeurs symboliques, et exige une preuve partout où un programme pourrait échouer.
 use crate::lecture::*;
 use crate::preuves::*;
