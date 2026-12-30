@@ -7,6 +7,12 @@
 # Prouvé avant de lancer : le résultat est trié, aucun indice ne sort de la liste, rien ne déborde, et le tri finit.
 # Pas prouvé, faute de mot pour le dire en Jénova : ce sont les mêmes éléments qu'au départ. Les tests le contrôlent.
 
+# Technique : le tri fusion adaptatif, qui profite de l'ordre déjà présent.
+#   1. Découper la liste en suites déjà triées, avec `suite`. Une suite de moins de 16 éléments est allongée avec `insere`.
+#   2. Noter dans s, une pile, où commence chaque suite.
+#   3. Fusionner les deux dernières suites avec `fusionne`, dès que la seconde n'est pas beaucoup plus courte que la première.
+#      Fusionner des tailles proches évite de recopier sans cesse une longue suite pour y glisser trois nombres.
+# Une liste déjà triée ne forme qu'une suite : une seule lecture, et c'est fini.
 func trie(v: &mut vec int)
   ensure v.len == old v.len
   ensure all k in 1..v.len: v[k - 1] <= v[k]
@@ -55,6 +61,9 @@ func trie(v: &mut vec int)
 }
 
 # La suite déjà triée qui commence en a : v[a..b]. Une suite qui descend est retournée.
+#
+# Technique : avancer tant que l'ordre tient. Si les deux premières valeurs descendent, avancer tant que cela descend, puis
+# retourner la suite : échanger ses deux bouts, et se rapprocher du milieu. Une liste triée à l'envers se trie ainsi d'un coup.
 func suite(v: &mut vec int, a: &int, b: &mut int)
   require 0 <= a^ and a^ < v.len
   ensure v.len == old v.len and a^ < b^ and b^ <= v.len
@@ -90,6 +99,10 @@ func suite(v: &mut vec int, a: &int, b: &mut int)
 }
 
 # v[a..m] est trié : y insère un à un les éléments de v[m..b].
+#
+# Technique : le tri par insertion, comme on range des cartes dans sa main. On retire une valeur, on décale d'une case vers la
+# droite toutes celles qui sont plus grandes, et on la pose dans le trou. Lent sur une longue liste, c'est très rapide sur
+# quelques éléments.
 func insere(v: &mut vec int, a: &int, m: &int, b: &int)
   require 0 <= a^ and a^ < m^ and m^ <= b^ and b^ <= v.len
   require all k in a^ + 1..m^: v[k - 1] <= v[k]
@@ -121,6 +134,10 @@ func insere(v: &mut vec int, a: &int, m: &int, b: &int)
 }
 
 # Fusionne deux suites voisines, v[a..m] et v[m..b], en recopiant la plus courte dans t.
+#
+# Technique : quand deux suites sont triées, la plus petite valeur qui reste est forcément en tête de l'une des deux. On la
+# prend, et on recommence : un seul passage suffit. Écrire dans v effacerait des valeurs pas encore lues, d'où la copie dans t.
+# Ne recopier que la plus courte limite t à la moitié de la liste.
 func fusionne(v: &mut vec int, t: &mut vec int, a: &int, m: &int, b: &int)
   require v.len / 2 <= t.len
   require 0 <= a^ and a^ < m^ and m^ < b^ and b^ <= v.len
@@ -136,6 +153,9 @@ func fusionne(v: &mut vec int, t: &mut vec int, a: &int, m: &int, b: &int)
 }
 
 # La plus courte est à gauche : la recopier, puis remplir v en partant du début.
+#
+# Technique : la copie libère les premières cases de v, et chaque valeur posée vient d'elle ou de la suite de droite. On n'écrit
+# donc jamais sur une valeur de droite pas encore lue. Quand la copie est vide, le reste de droite est déjà à sa place.
 func fusionne_gauche(v: &mut vec int, t: &mut vec int, a: &int, m: &int, b: &int)
   require 0 <= a^ and a^ < m^ and m^ < b^ and b^ <= v.len and m^ - a^ <= t.len
   require all k in a^ + 1..m^: v[k - 1] <= v[k]
@@ -172,6 +192,8 @@ func fusionne_gauche(v: &mut vec int, t: &mut vec int, a: &int, m: &int, b: &int
 }
 
 # La plus courte est à droite : la recopier, puis remplir v en partant de la fin.
+#
+# Technique : la même, en miroir. On compare les dernières valeurs des deux suites et on pose la plus grande à la fin.
 func fusionne_droite(v: &mut vec int, t: &mut vec int, a: &int, m: &int, b: &int)
   require 0 <= a^ and a^ < m^ and m^ < b^ and b^ <= v.len and b^ - m^ <= t.len
   require all k in a^ + 1..m^: v[k - 1] <= v[k]

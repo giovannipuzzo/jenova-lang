@@ -134,7 +134,7 @@ Jénova est plus rapide que Rust de 21 % pour Fibonacci, de 7 % sur la boucle de
 
 - **Machine :** Intel Core i9-14900KF, Windows 11. Tout tourne sur un seul cœur, sauf Java.
 - **Compilateurs :** MSVC 14.51 (`/O2`) pour C et C++, rustc 1.100.1 (`opt-level=3`), Kova 0.3.1 (`--release`), Java 21.0.8 (OpenJDK de Microsoft, réglages d'origine), Python 3.15.2. GCC, Clang et les Java plus récents n'ont pas été essayés et pourraient donner d'autres temps.
-- **Méthode :** médiane de 11 passages (3 pour Python, 9 pour les deux tris de Jénova), mêmes données et même résultat exigé partout. Le temps des deux bibliothèques de Jénova est celui de l'exécution, affiché par `jenova`.
+- **Méthode :** médiane de 11 passages (3 pour Python, 9 pour les deux tris de Jénova), mêmes données et même résultat exigé partout. Le temps des deux tris de Jénova est celui de l'exécution, affiché par `jenova`.
 - **Java :** il compile à côté du programme pendant que le tri tourne, d'où ses autres cœurs. Limité à un seul, il mettrait 341 ms au lieu de 325 pour le quicksort et 328 ms au lieu de 290 pour `Arrays.sort`. Quand le même programme trie plusieurs listes de suite, `Arrays.sort` descend vers 255 ms.
 - **Écriture en Kova :** cinq variantes du même quicksort ont été essayées. Elles vont de 323 à 351 ms avec tous les contrôles, et de 266 à 307 ms sans. Le graphique montre la traduction la plus directe.
 - **Portée :** un seul ordinateur et des nombres au hasard. Seul le graphique des deux tris de Jénova essaie d'autres ordres de départ.
@@ -229,7 +229,9 @@ La division est acceptée parce que `trie` promet une liste triée : si la premi
 - **Aucune confiance aveugle :** la bibliothèque est prouvée à chaque lancement, comme le reste du programme.
 - **Des noms séparés :** deux fichiers peuvent avoir chacun leur fonction `f`. Un programme voit les noms des bibliothèques qu'il cite lui-même, pas ceux des bibliothèques qu'elles citent. Si deux d'entre elles offrent le même nom, l'appel est refusé.
 
-Les deux bibliothèques fournies trient un `vec int` :
+### Trier : `biblio.notimesorted` et `biblio.timsorted`
+
+Les deux trient un `vec int` :
 
 | | `biblio.notimesorted` | `biblio.timsorted` |
 |---|---|---|
@@ -240,6 +242,39 @@ Les deux bibliothèques fournies trient un `vec int` :
 
 - **Prouvé pour les deux :** le résultat est trié et de même longueur, aucun indice ne sort de la liste, rien ne déborde, le tri se termine.
 - **Testé, pas prouvé :** les nombres sont bien les mêmes qu'au départ. Jénova n'a pas de mot pour le dire.
+
+### Calculer : `biblio.opArithmétiques`
+
+Elle ne contient pour l'instant que la suite de Fibonacci ; d'autres calculs pourront la rejoindre.
+
+```nim
+using biblio.opArithmétiques
+
+func main() {
+  val r = 0
+  fibonacci(&50, &mut r)
+  write r, "\n"
+  fibonacci_reste(&1000000000000, &1000000007, &mut r)
+  write r, "\n"
+  val v = vec int
+  fibonacci_grand(&300, &mut v)
+  ecrit_grand(&v)
+}
+```
+
+| Fonction | Ce qu'elle calcule | Méthode |
+|---|---|---|
+| `fibonacci(&n, &mut r)` | F(n) exact, pour n de 0 à 92 : au-delà, un `int` est trop petit | boucle simple |
+| `fibonacci_reste(&n, &d, &mut r)` | le reste de F(n) divisé par d, aussi grand que soit n | la plus rapide des trois : boucle simple, Fast Doubling ou formule de Binet |
+| `fibonacci_grand(&n, &mut v)` | F(n) avec tous ses chiffres, dans un `vec int` | Fast Doubling |
+| `ecrit_grand(&v)` | écrit ce grand nombre | |
+
+- **Vitesse :** F(100 000) et ses 20 899 chiffres prennent 3,9 ms. Le reste de F(n) par 1 000 000 007, pour n = un million de milliards, prend 0,6 µs. La preuve de la bibliothèque, refaite à chaque lancement, ajoute environ 8 ms.
+- **Binet n'est pas pour tous les diviseurs :** la formule sert pour 1 000 000 009 seulement, où elle est exacte. Pour 1 000 000 007, par exemple, elle est impossible.
+- **Prouvé :** rien ne déborde, aucun indice ne sort d'une liste, et le calcul se termine.
+- **Testé, pas prouvé :** le résultat est bien Fibonacci. Les tests le comparent à d'autres façons de calculer.
+
+Dans les trois bibliothèques, un commentaire en tête de chaque fonction importante explique la technique employée.
 
 ## Comment ça marche
 
@@ -258,6 +293,7 @@ Les deux bibliothèques fournies trient un `vec int` :
 | [`machine.rs`](machine.rs) | code machine x86-64 |
 | [`temoin.rs`](temoin.rs) | interpréteur de contrôle |
 | [`biblio/notimesorted.jnv`](biblio/notimesorted.jnv), [`biblio/timsorted.jnv`](biblio/timsorted.jnv) | les deux tris, en Jénova |
+| [`biblio/opArithmétiques.jnv`](biblio/opArithm%C3%A9tiques.jnv) | Fibonacci, en Jénova |
 | [`tests.rs`](tests.rs), [`limites.rs`](limites.rs), [`hasard.rs`](hasard.rs), [`biblio.rs`](biblio.rs) | tests |
 
 Le compilateur fait environ 3 500 lignes de Rust, sans compter les tests.
@@ -269,7 +305,7 @@ rustc --edition 2024 -O --test jenova.rs -o tests.exe
 .\tests.exe
 ```
 
-Il y a 79 tests. Certains fabriquent des programmes au hasard et essaient toutes les courtes suites d'instructions possibles. Chaque programme accepté tourne deux fois, en code machine et dans l'interpréteur de contrôle, et les deux résultats doivent être identiques. D'autres soumettent au prouveur des énoncés au hasard et cherchent un contre-exemple à chaque « prouvé », ou glissent 57 erreurs dans les deux bibliothèques de tri et vérifient que chacune est refusée.
+Il y a 86 tests. Certains fabriquent des programmes au hasard et essaient toutes les courtes suites d'instructions possibles. Chaque programme accepté tourne deux fois, en code machine et dans l'interpréteur de contrôle, et les deux résultats doivent être identiques. D'autres soumettent au prouveur des énoncés au hasard et cherchent un contre-exemple à chaque « prouvé », ou glissent 79 erreurs dans les trois bibliothèques et vérifient que chacune est refusée.
 
 ## Limites
 
@@ -277,7 +313,7 @@ Il y a 79 tests. Certains fabriquent des programmes au hasard et essaient toutes
 - **Compilateur non prouvé :** les tests ont déjà révélé des failles de sécurité mémoire et une fuite, corrigées depuis. D'autres peuvent rester.
 - **Pas de fichier `.exe` :** le code machine est refait en mémoire à chaque lancement.
 - **Testé sous Windows x86-64 seulement :** du code existe pour Linux x86-64, mais il n'a jamais été essayé. Sur un autre processeur, c'est l'interpréteur, bien plus lent, qui prend le relais.
-- **Deux bibliothèques fournies seulement**, deux tris. Il n'y a ni nombres à virgule, ni fichiers, ni saisie au clavier, ni réseau. `using` ne charge que du Jénova, pas une bibliothèque écrite en C ou en Rust.
+- **Trois bibliothèques fournies seulement :** deux tris et Fibonacci. Il n'y a ni nombres à virgule, ni fichiers, ni saisie au clavier, ni réseau. `using` ne charge que du Jénova, pas une bibliothèque écrite en C ou en Rust.
 - **Un seul `lock` à la fois**, pour rendre les blocages impossibles.
 - **Pile ou mémoire épuisée :** le programme s'arrête en cours de route, avec un message.
 - **Messages d'erreur** en français uniquement.

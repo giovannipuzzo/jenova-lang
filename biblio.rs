@@ -189,11 +189,11 @@ fn timsorted_sabote() { // chaque erreur glissée dans la bibliothèque doit êt
         ("fusionne(v, &mut t, &g, &m, &b)", "fusionne(v, &mut t, &m, &g, &b)"), ("fusionne(v, &mut t, &g, &m, &b)", "fusionne(v, &mut t, &0, &m, &b)"), ("{ encore = 0 }", "{ }"), ("if b == n or p <= b - m", "if p <= b - m"),
         ("insere(v, &a, &b, &c) b = c", "b = c"), ("insere(v, &a, &b, &c) b = c", "insere(v, &0, &b, &c) b = c"), ("    push s, a\n", ""), ("  if b == n { ret }  ", "  if b > 1 { ret }  "), ("if n <= 20 { insere(v, &0, &b, &n) ret }", "if n <= 20 { ret }"),
     ];
-    sabote("timsorted", TIMSORTED, "trie", &erreurs);
+    sabote("timsorted", TIMSORTED, "val v = [2, 1] trie(&mut v)", &erreurs);
 }
 #[test]
 fn notimesorted_sabote() {
-    sabote("notimesorted", NOTIMESORTED, "trie_sans_saut", &[
+    sabote("notimesorted", NOTIMESORTED, "val v = [2, 1] trie_sans_saut(&mut v)", &[
         ("    if x < p { l = l + 1 }", "    if x > p { l = l + 1 }"), ("    if x < p { l = l + 1 }", "    l = l + 1"), ("    if x < p { l = l + 1 }", "    if x < p { l = l + 2 }"), ("if x <= p { l = l + 1 }", "if x >= p { l = l + 1 }"), ("if x <= p { l = l + 1 }", "l = l + 1"),
         ("    v[l] = x\n    if x < p", "    if x < p"), ("    v[i] = v[l]\n    v[l] = x\n    if x < p", "    v[l] = x\n    if x < p"), ("    if x < p { l = l + 1 }\n    i = i + 1", "    if x < p { l = l + 1 }"), ("  swap v[a^], v[l - 1]\n", ""), ("  swap v[a^], v[l - 1]\n", "  if l < b^ { swap v[a^], v[l] }\n"),
         ("if l == a^ + 1 {", "if l == a^ + 2 {"), ("tranche(v, a, &(l - 1), bas, &p)", "tranche(v, a, &l, bas, &p)"), ("tranche(v, a, &(l - 1), bas, &p)", "tranche(v, a, &(l - 2), bas, &p)"), ("tranche(v, a, &(l - 1), bas, &p)", "tranche(v, a, &(l - 1), bas, bas)"), (" else { tranche(v, a, &(l - 1), bas, &p) }", ""),
@@ -201,11 +201,11 @@ fn notimesorted_sabote() {
         ("val d = m + (b^ - a^) / 4", "val d = m + (b^ - a^)"), ("  swap v[a^], v[m]\n", "  v[a^] = m\n"), ("  swap v[a^], v[m]\n", "  swap v[a^], v[m - a^]\n"), ("tranche(v, &0, &n, &minint, &maxint)", "tranche(v, &1, &n, &minint, &maxint)"), ("tranche(v, &0, &n, &minint, &maxint)", "tranche(v, &0, &n, &0, &maxint)"),
     ]);
 }
-fn sabote(nom: &str, texte: &str, appel: &str, erreurs: &[(&str, &str)]) {
+fn sabote(nom: &str, texte: &str, main: &str, erreurs: &[(&str, &str)]) {
     let fichier = format!("biblio/{nom}.jnv");
     let essai = |(bon, faux): &(&str, &str)| {
         assert_eq!(texte.matches(bon).count(), 1, "le sabotage vise une seule place : {bon}");
-        let r = essaie(&[("p.jnv", &format!("using biblio.{nom} func main() {{ val v = [2, 1] {appel}(&mut v) }}")), (&fichier, &texte.replace(bon, faux))]);
+        let r = essaie(&[("p.jnv", &format!("using biblio.{nom} func main() {{ {main} }}")), (&fichier, &texte.replace(bon, faux))]);
         if r.as_ref().is_err_and(|m| m.starts_with(&format!("dans {fichier}, ligne ")) && m.contains("preuve impossible")) { None } else { Some(format!("{bon} -> {faux} : {r:?}")) }
     };
     let rates: Vec<_> = std::thread::scope(|s| erreurs.chunks(4).map(|c| s.spawn(|| c.iter().filter_map(essai).collect::<Vec<_>>())).collect::<Vec<_>>().into_iter().flat_map(|f| f.join().unwrap()).collect());
@@ -218,4 +218,76 @@ fn timsorted_premiere_erreur() { // les preuves longues se partagent les cœurs 
     assert_eq!(TIMSORTED.lines().zip(deux.lines()).filter(|(a, b)| a != b).count(), 2, "les deux sabotages doivent avoir eu lieu");
     let premiere = 1 + TIMSORTED[..TIMSORTED.find("while encore == 1").unwrap()].matches('\n').count();
     for _ in 0..5 { refuse(&[("p.jnv", "using biblio.timsorted func main() { val v = [2, 1] trie(&mut v) }"), ("biblio/timsorted.jnv", &deux)], &format!("dans biblio/timsorted.jnv, ligne {premiere},")) }
+}
+
+// ── biblio/opArithmétiques.jnv ──
+// Jénova prouve qu'elle ne déborde pas et qu'elle finit, pas que ce qu'elle calcule est Fibonacci : on le compare ici à d'autres calculs.
+const ARITHMETIQUES: &str = include_str!("biblio/opArithmétiques.jnv");
+fn arithmetiques(programme: &str) -> Result<String, String> { essaie(&[("p.jnv", &format!("using biblio.opArithmétiques {programme}")), ("biblio/opArithmétiques.jnv", ARITHMETIQUES)]) }
+fn calcule(programme: &str, attendu: &str) { let r = arithmetiques(programme).unwrap_or_else(|m| panic!("refusé à tort :\n{m}\n{programme}")); assert!(r == attendu, "{programme}\nattendu {attendu}\nobtenu  {r}") }
+fn additions(n: usize) -> String { // F(n) écrit en décimal, un chiffre par case, par additions seulement
+    let (mut a, mut b) = (vec![0u8], vec![1u8]);
+    for _ in 0..n { let mut r = 0; let s: Vec<u8> = (0..b.len()).map(|i| { let s = a.get(i).unwrap_or(&0) + b[i] + r; r = s / 10; s % 10 }).collect(); a = b; b = s; if r > 0 { b.push(r) } }
+    a.iter().rev().map(|c| (b'0' + c) as char).collect()
+}
+fn matrice(n: i64, d: i64) -> i64 { // F(n) % d par les puissances de la matrice (1 1 ; 1 0) : ni boucle simple, ni Fast Doubling, ni Binet
+    let d = d as u128;
+    let fois = |x: [u128; 4], y: [u128; 4]| [x[0] * y[0] + x[1] * y[2], x[0] * y[1] + x[1] * y[3], x[2] * y[0] + x[3] * y[2], x[2] * y[1] + x[3] * y[3]].map(|z| z % d);
+    let (mut r, mut m, mut n) = ([1, 0, 0, 1].map(|z| z % d), [1, 1, 1, 0].map(|z| z % d), n);
+    while n > 0 { if n & 1 == 1 { r = fois(r, m) } m = fois(m, m); n >>= 1 }
+    r[1] as i64
+}
+
+#[test]
+fn fibonacci_dans_un_int() {
+    let attendu: String = (0..=92).map(|n| additions(n) + " ").collect();
+    assert!(attendu.ends_with(" 7540113804746346429 "));
+    calcule("func main() { val n = 0 while n <= 92 keep 0 <= n { val r = -1 fibonacci(&n, &mut r) write r, \" \" n = n + 1 } }", &attendu);
+}
+#[test]
+fn fibonacci_reste_exact() { // tous les petits n, là où la méthode change, puis jusqu'au plus grand `int`
+    let ns: Vec<i64> = (0..140).chain((7..63).flat_map(|p| [(1 << p) - 1, 1 << p, (1 << p) + 1])).chain([999, 1_000_000, 100_000_000, 123_456_789_012_345, i64::MAX - 1, i64::MAX]).collect();
+    let ds = [1, 2, 3, 5, 10, 97, 999_999_999, 1_000_000_000, 1_000_000_007, 1_000_000_008, 1_000_000_009, 1_000_000_010, (1 << 31) - 1, 1 << 31];
+    assert_eq!((matrice(30, 1_000_000), matrice(92, i64::MAX)), (832_040, 7_540_113_804_746_346_429));
+    let attendu: String = ds.iter().flat_map(|&d| ns.iter().map(move |&n| format!("{} ", matrice(n, d)))).collect();
+    calcule(&format!("func main() {{ val ds = [{}] val ns = [{}] val i = 0 while i < ds.len keep 0 <= i {{ val j = 0 while j < ns.len keep 0 <= j and 0 <= i and i < ds.len {{
+        val r = -1 if ns[j] >= 0 and ds[i] >= 1 and ds[i] <= 2147483648 {{ fibonacci_reste(&ns[j], &ds[i], &mut r) }} write r, \" \" j = j + 1 }} i = i + 1 }} }}", liste(&ds), liste(&ns)), &attendu);
+}
+#[test]
+fn fibonacci_grand_exact() { // tous les chiffres, zéros intérieurs compris, à chaque changement de longueur
+    let ns: Vec<usize> = (0..=260).chain([431, 432, 1000, 1999, 2000, 4783, 9999]).collect();
+    let attendu: String = ns.iter().map(|&n| additions(n) + "\n").collect();
+    assert!(attendu.contains("\n354224848179261915075\n")); // F(100)
+    let v: Vec<i64> = ns.iter().map(|&n| n as i64).collect();
+    calcule(&format!("func main() {{ val ns = [{}] val v = [7, 7, 7] val j = 0 while j < ns.len keep 0 <= j {{ if ns[j] >= 0 {{ fibonacci_grand(&ns[j], &mut v) ecrit_grand(&v) write \"\\n\" }} j = j + 1 }} }}", liste(&v)), &attendu);
+}
+#[test]
+fn arithmetiques_contrats() {
+    let refuse = |c: &str, motif: &str| { let r = arithmetiques(&format!("func main() {{ val r = 0 val v = vec int {c} }}")); assert!(r.as_ref().is_err_and(|m| m.contains(motif)), "{c} : {r:?}") };
+    for c in ["fibonacci(&-1, &mut r)", "fibonacci(&93, &mut r)"] { refuse(c, "de `fibonacci`") }
+    for c in ["fibonacci_reste(&-1, &7, &mut r)", "fibonacci_reste(&5, &0, &mut r)", "fibonacci_reste(&5, &-7, &mut r)", "fibonacci_reste(&5, &2147483649, &mut r)"] { refuse(c, "de `fibonacci_reste`") }
+    refuse("fibonacci_grand(&-1, &mut v)", "de `fibonacci_grand`");
+    for c in ["ecrit_grand(&v)", "ecrit_grand(&[1000000000])", "ecrit_grand(&[-1])"] { refuse(c, "de `ecrit_grand`") }
+    // ce que les contrats promettent sert à l'appelant
+    calcule("func main() { val r = 0 fibonacci_reste(&10, &7, &mut r) write r, 10 / (7 - r) val v = vec int fibonacci_grand(&50, &mut v) write \" \", 1000000000 / (1 + v[0]), v.len }", "610 12");
+    refuse("fibonacci_reste(&10, &7, &mut r) write 1 / r", "diviseur");
+}
+#[test]
+fn arithmetiques_exemple() { // l'exemple du README, tel qu'il y est écrit
+    let p = include_str!("README.md").split("```nim\n").find(|b| b.starts_with("using biblio.opArithmétiques")).unwrap().split("```").next().unwrap();
+    accepte(&[("p.jnv", p), ("biblio/opArithmétiques.jnv", ARITHMETIQUES)], &format!("{}\n{}\n{}", additions(50), matrice(1_000_000_000_000, 1_000_000_007), additions(300)));
+}
+#[test]
+fn arithmetiques_sabote() { // un débordement, un indice de trop, une division en moins ou un calcul sans fin : tout est refusé avant de lancer
+    sabote("opArithmétiques", ARITHMETIQUES, "val r = 0 fibonacci(&5, &mut r)", &[
+        ("if a <= maxint - b { s = a + b }", "s = a + b"), ("if u >= 0 { s = u }", "if u > 0 { s = u }"), ("val b = 1 % m", "val b = 1"), ("val t = 2 * b^ - a^", "val t = 2 * b^ + a^"), ("  ramene(&mut t, d)\n", ""), ("  ramene(&mut z, d)\n", ""),
+        ("val x = a^ * t % d^", "val x = a^ * t"), ("reste_double(&(n^ / 2), d, a, b)", "reste_double(n, d, a, b)"), ("if t^ < 0 { t^ = u }", ""), ("if n^ == 0 { a^ = 0 b^ = 1 % d^ ret }", ""), ("(x - y + 1000000009)", "(x - y)"), ("    e = e / 2\n", ""),
+        ("if i < b.len { s = s + b[i] }", "s = s + b[i]"), ("if i < a.len { s = s - a[i] }", "s = s - a[i]"), ("if s >= 1000000000 { s = s - 1000000000 r = 1 }\n    a[i] = s", "a[i] = s"), ("if s < 0 { s = s + 1000000000 r = -1 }", ""), ("z[i + j] = t - r * 1000000000", "z[i + j] = t"),
+        ("while j < y.len and i + j < z.len", "while j < y.len"), ("while r > 0 and j < z.len", "while r > 0"), ("while z.len > 1 and z[z.len - 1] == 0", "while z[z.len - 1] == 0"), ("grand_double(&(n^ / 2), a, b)", "grand_double(&(n^ / 2 + 1), a, b)"), ("    i = i - 1\n    val p", "    val p"),
+    ]);
+}
+#[test]
+fn arithmetiques_avec_les_tris() { // les trois bibliothèques dans un même programme
+    let p = "using biblio.timsorted using biblio.opArithmétiques using biblio.notimesorted func main() { val v = [5, 3, 9] val w = [8, 2, 4] val r = 0 trie(&mut v) trie_sans_saut(&mut w) fibonacci(&12, &mut r) write v[0], w[0], r }";
+    accepte(&[("p.jnv", p), ("biblio/timsorted.jnv", TIMSORTED), ("biblio/notimesorted.jnv", NOTIMESORTED), ("biblio/opArithmétiques.jnv", ARITHMETIQUES)], "32144");
 }

@@ -7,6 +7,7 @@
 # Pas prouvé, faute de mot pour le dire en Jénova : ce sont les mêmes éléments qu'au départ. Les tests le contrôlent.
 # Le temps n'est pas garanti : une liste faite exprès peut le rendre très lent. Avec `biblio.timsorted`, cela n'arrive pas.
 
+# Technique : tout le travail se fait dans `tranche`, appelée ici sur la liste entière.
 func trie_sans_saut(v: &mut vec int)
   ensure v.len == old v.len
   ensure all k in 1..v.len: v[k - 1] <= v[k]
@@ -16,6 +17,16 @@ func trie_sans_saut(v: &mut vec int)
 }
 
 # Trie v[a..b], dont toutes les valeurs vont de bas à haut. Elles y restent : c'est ce qui permet de recoller les deux moitiés.
+#
+# Technique : le quicksort, avec un partage sans saut.
+#   1. Choisir une valeur de la liste, le pivot p, et la mettre en tête.
+#   2. Partager : les valeurs plus petites que p à gauche, les autres à droite. Un quicksort habituel se demande pour chaque
+#      valeur s'il faut la déplacer. Au hasard, le processeur devine mal une fois sur deux, et chaque erreur lui coûte bien
+#      plus que l'échange lui-même. Ici, on échange toujours x avec la première des grandes valeurs, v[l]. Si x est petit, la
+#      limite l avance et il reste à gauche ; sinon l ne bouge pas, et x compte parmi les grandes.
+#   3. Remettre le pivot entre les deux parts : il est à sa place pour toujours. Recommencer de chaque côté.
+# Si le pivot est la plus petite valeur, la part de gauche est vide. Un second passage écarte alors toutes ses copies d'un
+# coup : sans lui, une liste pleine de valeurs égales serait très lente à trier.
 func tranche(v: &mut vec int, a: &int, b: &int, bas: &int, haut: &int)
   require 0 <= a^ and a^ <= b^ and b^ <= v.len
   require all k in a^..b^: bas^ <= v[k] and v[k] <= haut^
@@ -66,7 +77,10 @@ func tranche(v: &mut vec int, a: &int, b: &int, bas: &int, haut: &int)
   tranche(v, &l, b, &p, haut)
 }
 
-# Met en tête la médiane de trois valeurs, prises au quart, au milieu et aux trois quarts : un bon pivot, même si la liste a déjà un ordre.
+# Met en tête la médiane de trois valeurs, prises au quart, au milieu et aux trois quarts.
+#
+# Technique : le meilleur pivot couperait la liste en deux parts égales, mais le chercher coûterait trop cher. La valeur du
+# milieu parmi trois s'en approche, même si la liste a déjà un ordre. Trois comparaisons suffisent à ranger ces trois valeurs.
 func mediane(v: &mut vec int, a: &int, b: &int, bas: &int, haut: &int)
   require 0 <= a^ and a^ + 4 <= b^ and b^ <= v.len
   require all k in a^..b^: bas^ <= v[k] and v[k] <= haut^

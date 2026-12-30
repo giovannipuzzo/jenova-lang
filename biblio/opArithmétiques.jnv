@@ -1,0 +1,289 @@
+# Opérations arithmétiques. Pour s'en servir : `using biblio.opArithmétiques`, en tête du programme.
+#
+#   fibonacci(&n, &mut r)             r = F(n), exact, pour n de 0 à 92 : au-delà, un `int` est trop petit
+#   fibonacci_reste(&n, &d, &mut r)   r = le reste de F(n) divisé par d, aussi grand que soit n
+#   fibonacci_grand(&n, &mut v)       v = F(n), exact, aussi grand que soit n, en « grand nombre »
+#   ecrit_grand(&v)                   écrit un grand nombre
+#
+# F est la suite de Fibonacci : F(0) = 0, F(1) = 1, puis chaque nombre est la somme des deux précédents.
+# Un grand nombre est un `vec int` : neuf chiffres par case, les plus petits d'abord. 12 345 678 901 s'écrit [345678901, 12].
+#
+# Prouvé avant de lancer : aucun calcul ne déborde, aucun indice ne sort d'une liste, et tout finit.
+# Pas prouvé, faute de mot pour le dire en Jénova : le résultat est bien F(n). Les tests le comparent à d'autres calculs.
+
+# Technique : la boucle simple. On garde deux nombres voisins, a = F(i) et b = F(i + 1), et on avance d'un cran :
+# (a, b) devient (b, a + b). Il faut n additions ; pour un n si petit, rien n'est plus rapide.
+# Au dernier tour de n = 92, a + b serait F(93), qui déborde et ne sert à rien : le test l'évite.
+func fibonacci(n: &int, r: &mut int)
+  require 0 <= n^ and n^ <= 92
+  ensure 0 <= r^
+{
+  val a = 0
+  val b = 1
+  val i = 0
+  while i < n^ keep 0 <= i and 0 <= a and 0 <= b {
+    val s = 0
+    if a <= maxint - b { s = a + b }
+    a = b
+    b = s
+    i = i + 1
+  }
+  r^ = a
+}
+
+# Technique : choisir seule la méthode la plus rapide. Les seuils, 35 et 60, viennent de mesures.
+#   - n petit : la boucle simple. Elle fait n additions, mais chacune ne coûte presque rien.
+#   - d = 1 000 000 009 : la formule de Binet, la plus rapide des trois, mais qui ne marche pas avec tous les diviseurs.
+#   - les autres : Fast Doubling, qui marche avec tous.
+func fibonacci_reste(n: &int, d: &int, r: &mut int)
+  require 0 <= n^ and 1 <= d^ and d^ <= 2147483648
+  ensure 0 <= r^ and r^ < d^
+{
+  if n^ < 35 { reste_boucle(n, d, r) ret }
+  if d^ == 1000000009 { reste_binet(n, r) ret }
+  if n^ < 60 { reste_boucle(n, d, r) ret }
+  val suivant = 0
+  reste_double(n, d, r, &mut suivant)
+}
+
+# Technique : la boucle simple, comme `fibonacci`. Une somme de deux restes est plus petite que 2 * d : lui retirer d une
+# seule fois, si elle l'atteint, remplace une division. Écrit avec u, ce choix se compile sans saut.
+func reste_boucle(n: &int, d: &int, r: &mut int)
+  require 0 <= n^ and 1 <= d^ and d^ <= 2147483648
+  ensure 0 <= r^ and r^ < d^
+{
+  val m = d^
+  val a = 0
+  val b = 1 % m
+  val i = 0
+  while i < n^ keep 0 <= i and 0 <= a and a < m and 0 <= b and b < m {
+    val s = a + b
+    val u = s - m
+    if u >= 0 { s = u }
+    a = b
+    b = s
+    i = i + 1
+  }
+  r^ = a
+}
+
+# Technique : Fast Doubling, « doublement rapide ». Il vient des puissances de la matrice (1 1 ; 1 0), dont il ne garde que
+# les nombres utiles. De a = F(k) et b = F(k + 1), on passe d'un coup au double :
+#     F(2k)     = a * (2b - a)
+#     F(2k + 1) = a * a + b * b
+# La fonction calcule donc d'abord pour n / 2, puis double, et avance d'un cran si n est impair. Doubler n ne coûte qu'une
+# étape de plus : 20 étapes pour un million, 63 au plus. À la fin, a = F(n) et b = F(n + 1).
+func reste_double(n: &int, d: &int, a: &mut int, b: &mut int)
+  require 0 <= n^ and 1 <= d^ and d^ <= 2147483648
+  ensure 0 <= a^ and a^ < d^ and 0 <= b^ and b^ < d^
+  down n^
+{
+  if n^ == 0 { a^ = 0 b^ = 1 % d^ ret }
+  reste_double(&(n^ / 2), d, a, b)
+  val t = 2 * b^ - a^
+  ramene(&mut t, d)
+  val x = a^ * t % d^
+  val y = (a^ * a^ + b^ * b^) % d^
+  val z = x + y
+  ramene(&mut z, d)
+  if n^ % 2 == 0 { a^ = x b^ = y } else { a^ = y b^ = z }
+}
+
+# Ramène t entre 0 et d - 1. Il n'en est jamais loin : ajouter ou retirer d une seule fois suffit, sans division.
+func ramene(t: &mut int, d: &int)
+  require 1 <= d^ and d^ <= 2147483648 and 0 - d^ <= t^ and t^ < 2 * d^
+  ensure 0 <= t^ and t^ < d^
+{
+  val u = t^ + d^
+  if t^ < 0 { t^ = u }
+  u = t^ - d^
+  if u >= 0 { t^ = u }
+}
+
+# Technique : la formule de Binet, F(n) = (p^n - q^n) / s, où s est la racine carrée de 5, p = (1 + s) / 2 et q = (1 - s) / 2.
+# Avec des nombres à virgule, elle devient fausse dès n = 71. Ici tout est entier : quand on ne garde que le reste d'une
+# division par 1 000 000 009, un nombre premier, 5 a une vraie racine carrée, 383008016, car 383008016 * 383008016 y donne 5.
+# De même, p = 691504013, q = 308495997, et diviser par s revient à multiplier par 276601605.
+# Ce n'est pas possible avec tous les diviseurs : pour 1 000 000 007, 5 n'a pas de racine carrée.
+# Les puissances se calculent en lisant n en binaire : p, p^2, p^4, p^8... et on multiplie celles qui composent n.
+func reste_binet(n: &int, r: &mut int)
+  require 0 <= n^
+  ensure 0 <= r^ and r^ < 1000000009
+{
+  val p = 691504013
+  val q = 308495997
+  val x = 1                                      # p^n et q^n, en construction
+  val y = 1
+  val e = n^
+  while e > 0
+    keep 0 <= e and 0 <= p and p < 1000000009 and 0 <= q and q < 1000000009
+    keep 0 <= x and x < 1000000009 and 0 <= y and y < 1000000009
+    down e
+  {
+    if e % 2 == 1 { x = x * p % 1000000009 y = y * q % 1000000009 }
+    p = p * p % 1000000009
+    q = q * q % 1000000009
+    e = e / 2
+  }
+  r^ = (x - y + 1000000009) % 1000000009 * 276601605 % 1000000009
+}
+
+# Technique : Fast Doubling, comme `reste_double`, mais sur des grands nombres, pour garder tous les chiffres.
+# La longueur double à chaque étape, qui coûte donc quatre fois la précédente. Pour gagner du temps, la dernière se fait ici et
+# ne calcule que F(n), pas F(n + 1).
+func fibonacci_grand(n: &int, v: &mut vec int)
+  require 0 <= n^
+  ensure v.len > 0
+  ensure all k in 0..v.len: 0 <= v[k] and v[k] < 1000000000
+{
+  val a = [0]
+  val b = [1]
+  grand_double(&(n^ / 2), &mut a, &mut b)
+  val z = vec int
+  if n^ % 2 == 0 { grand_retire(&mut b, &a) grand_produit(&a, &b, &mut z) } else { grand_carres(&a, &b, &mut z) }
+  swap v^, z
+}
+
+# Technique : une étape de Fast Doubling sur des grands nombres. De a = F(k) et b = F(k + 1), avec k = n / 2, elle tire
+# F(2k) = a * (2b - a) et F(2k + 1) = a * a + b * b ; si n est impair, une addition donne le nombre d'après.
+func grand_double(n: &int, a: &mut vec int, b: &mut vec int)
+  require 0 <= n^
+  ensure a.len > 0 and b.len > 0
+  ensure all k in 0..a.len: 0 <= a[k] and a[k] < 1000000000
+  ensure all k in 0..b.len: 0 <= b[k] and b[k] < 1000000000
+  down n^
+{
+  if n^ == 0 { a^ = [0] b^ = [1] ret }
+  grand_double(&(n^ / 2), a, b)
+  val y = vec int
+  grand_carres(&a^, &b^, &mut y)
+  grand_retire(b, &a^)
+  val x = vec int
+  grand_produit(&a^, &b^, &mut x)
+  if n^ % 2 == 1 { grand_ajoute(&mut x, &y) swap x, y }
+  swap a^, x
+  swap b^, y
+}
+
+# Technique : l'addition posée, comme à la main : case par case, avec une retenue. a = a + b.
+func grand_ajoute(a: &mut vec int, b: &vec int)
+  require a.len > 0 and all k in 0..a.len: 0 <= a[k] and a[k] < 1000000000
+  require all k in 0..b.len: 0 <= b[k] and b[k] < 1000000000
+  ensure a.len > 0 and all k in 0..a.len: 0 <= a[k] and a[k] < 1000000000
+{
+  while a.len < b.len keep a.len > 0 and all k in 0..a.len: 0 <= a[k] and a[k] < 1000000000 { push a, 0 }
+  val r = 0
+  val i = 0
+  while i < a.len keep 0 <= i and 0 <= r and r <= 1 and a.len > 0 keep all k in 0..a.len: 0 <= a[k] and a[k] < 1000000000 {
+    val s = a[i] + r
+    if i < b.len { s = s + b[i] }
+    r = 0
+    if s >= 1000000000 { s = s - 1000000000 r = 1 }
+    a[i] = s
+    i = i + 1
+  }
+  if r == 1 { push a, 1 }
+}
+
+# Technique : b = 2 * b - a, posé comme à la main. La retenue vaut -1, 0 ou 1. Comme a <= b, le résultat n'est jamais négatif.
+func grand_retire(b: &mut vec int, a: &vec int)
+  require b.len > 0 and all k in 0..b.len: 0 <= b[k] and b[k] < 1000000000
+  require all k in 0..a.len: 0 <= a[k] and a[k] < 1000000000
+  ensure b.len > 0 and all k in 0..b.len: 0 <= b[k] and b[k] < 1000000000
+{
+  val r = 0
+  val i = 0
+  while i < b.len keep 0 <= i and -1 <= r and r <= 1 and b.len > 0 keep all k in 0..b.len: 0 <= b[k] and b[k] < 1000000000 {
+    val s = 2 * b[i] + r
+    if i < a.len { s = s - a[i] }
+    r = 0
+    if s < 0 { s = s + 1000000000 r = -1 }
+    if s >= 1000000000 { s = s - 1000000000 r = 1 }
+    b[i] = s
+    i = i + 1
+  }
+  if r == 1 { push b, 1 }
+}
+
+# z = x * y, sans zéros inutiles en tête. Un produit n'a jamais plus de cases que x et y réunis ;
+# une de plus, pour qu'il en ait toujours une.
+func grand_produit(x: &vec int, y: &vec int, z: &mut vec int)
+  require all k in 0..x.len: 0 <= x[k] and x[k] < 1000000000
+  require all k in 0..y.len: 0 <= y[k] and y[k] < 1000000000
+  ensure z.len > 0 and all k in 0..z.len: 0 <= z[k] and z[k] < 1000000000
+{
+  z^ = [0; x.len + y.len + 1]
+  grand_cumule(x, y, z)
+  grand_raccourcit(z)
+}
+
+# z = a * a + b * b, sans zéros inutiles en tête. Deux fois le plus long, plus une case pour la retenue : la place suffit.
+func grand_carres(a: &vec int, b: &vec int, z: &mut vec int)
+  require all k in 0..a.len: 0 <= a[k] and a[k] < 1000000000
+  require all k in 0..b.len: 0 <= b[k] and b[k] < 1000000000
+  ensure z.len > 0 and all k in 0..z.len: 0 <= z[k] and z[k] < 1000000000
+{
+  val m = a.len
+  if m < b.len { m = b.len }
+  z^ = [0; 2 * m + 1]
+  grand_cumule(a, a, z)
+  grand_cumule(b, b, z)
+  grand_raccourcit(z)
+}
+
+# Technique : la multiplication posée, comme à la main. Chaque case de x multiplie tout y, et le résultat s'ajoute à z, décalé
+# d'autant de cases. Un produit de deux cases, plus une case, plus la retenue, tient toujours dans un `int`. z = z + x * y.
+func grand_cumule(x: &vec int, y: &vec int, z: &mut vec int)
+  require all k in 0..x.len: 0 <= x[k] and x[k] < 1000000000
+  require all k in 0..y.len: 0 <= y[k] and y[k] < 1000000000
+  require all k in 0..z.len: 0 <= z[k] and z[k] < 1000000000
+  ensure z.len == old z.len and all k in 0..z.len: 0 <= z[k] and z[k] < 1000000000
+{
+  val i = 0
+  while i < x.len keep 0 <= i and z.len == old z.len keep all k in 0..z.len: 0 <= z[k] and z[k] < 1000000000 {
+    val m = x[i]
+    val r = 0
+    val j = 0
+    while j < y.len and i + j < z.len
+      keep 0 <= j and j <= y.len and 0 <= r and r <= 1000000000 and z.len == old z.len
+      keep all k in 0..z.len: 0 <= z[k] and z[k] < 1000000000
+    {
+      val t = z[i + j] + m * y[j] + r
+      r = t / 1000000000
+      z[i + j] = t - r * 1000000000
+      j = j + 1
+    }
+    j = i + j
+    while r > 0 and j < z.len
+      keep 0 <= j and 0 <= r and r <= 1000000000 and z.len == old z.len
+      keep all k in 0..z.len: 0 <= z[k] and z[k] < 1000000000
+    {
+      val t = z[j] + r
+      r = t / 1000000000
+      z[j] = t - r * 1000000000
+      j = j + 1
+    }
+    i = i + 1
+  }
+}
+
+# Retire les zéros inutiles en tête, qui sont à la fin de la liste. Zéro lui-même garde une case.
+func grand_raccourcit(z: &mut vec int)
+  require z.len > 0 and all k in 0..z.len: 0 <= z[k] and z[k] < 1000000000
+  ensure z.len > 0 and all k in 0..z.len: 0 <= z[k] and z[k] < 1000000000
+{
+  while z.len > 1 and z[z.len - 1] == 0 keep z.len > 0 keep all k in 0..z.len: 0 <= z[k] and z[k] < 1000000000 down z.len { val zero = pop z }
+}
+
+# Technique : la case la plus haute s'écrit telle quelle, et les autres toujours avec leurs neuf chiffres, zéros compris.
+func ecrit_grand(v: &vec int)
+  require v.len > 0 and all k in 0..v.len: 0 <= v[k] and v[k] < 1000000000
+{
+  val i = v.len - 1
+  write v[i]
+  while i > 0 keep 0 <= i and i < v.len {
+    i = i - 1
+    val p = 100000000
+    while p > 0 keep 0 <= p down p { write v[i] / p % 10 p = p / 10 }
+  }
+}
