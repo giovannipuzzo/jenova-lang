@@ -1,7 +1,11 @@
-# Compile les versions (Kova seulement s'il est installé), vérifie que toutes trient pareil, puis chronomètre. Lancer : python mesure.py [tours]
+# Compile les versions (Kova et Java seulement s'ils sont installés), vérifie que toutes trient pareil, puis chronomètre. Lancer : python mesure.py [tours]
 # LGP n'a pas d'horloge : pour tous, temps du tri = programme entier avec tri - même programme sans tri (médianes).
-# Pour les autres, l'horloge interne du programme sert de contrôle.
-import atexit, ctypes, glob, os, shutil, statistics, subprocess, sys, tempfile, time
+# L'horloge interne du programme sert de contrôle ; pour LGP, c'est le temps d'exécution qu'il affiche, avec tri - sans tri.
+# LGP fournit deux tris : biblio/sans_saut_sort.last et biblio/timsort.last. « Sans tri » charge et prouve aussi la bibliothèque :
+# le temps de preuve est affiché à part. Comme il varie de 20 ms d'un lancement à l'autre, le temps de ces deux tris est celui
+# de l'horloge interne, plus stable.
+# Tous tournent sur un seul cœur, sauf Java : il compile pendant qu'il trie, à côté du tri. Sur un seul cœur, il serait ralenti.
+import atexit, ctypes, glob, os, re, shutil, statistics, subprocess, sys, tempfile, time
 
 ici = os.path.dirname(os.path.abspath(__file__)); tours = int(sys.argv[1]) if len(sys.argv) > 1 else 11
 lgp = os.path.join(ici, '..', 'lgp.exe'); BON = '912038'  # empreinte des 5 millions de nombres une fois triés
@@ -16,8 +20,9 @@ open(bat, 'w', encoding='mbcs').write(f'@call "{vc}" >nul\n@{cl("tri.c", "/std:c
 r = subprocess.run(['cmd', '/c', bat], capture_output=True, text=True, errors='replace')
 subprocess.run(['rustc', '--edition', '2024', '-C', 'opt-level=3', src('tri.rs'), '-o', d + r'\tri_rs.exe'], check=True)
 assert os.path.exists(d + r'\tri_c.exe') and os.path.exists(d + r'\tri_cpp.exe'), r.stdout + r.stderr
-appel = '  tri(&mut v, &0, &n)\n'; t = open(src('tri.last'), encoding='utf-8').read(); assert t.count(appel) == 1
-open(d + r'\sans.last', 'w', encoding='utf-8', newline='\n').write(t.replace(appel, ''))
+for f, appel in (('tri.last', '  tri(&mut v, &0, &n)\n'), ('fusion.last', '  trie(&mut v)\n'), ('sans_saut_sort.last', '  trie_sans_saut(&mut v)\n')):
+    t = open(src(f), encoding='utf-8').read(); assert t.count(appel) == 1
+    open(os.path.join(d, 'sans_' + f), 'w', encoding='utf-8', newline='\n').write(t.replace(appel, ''))
 
 kova = shutil.which('kova') or next(iter(sorted(glob.glob(os.path.expandvars(r'%LOCALAPPDATA%\Programs\kova\versions\*\kova.exe')), key=os.path.getmtime, reverse=True)), None)
 K = []
@@ -26,26 +31,39 @@ for nom, reglage in [('Kova', ''), ('Kova sans contrôles', '\n[release]\nchecks
     open(p + r'\kova.toml', 'w', encoding='utf-8', newline='\n').write('name = "tri"\nversion = "0.1.0"\n' + reglage)
     subprocess.run([kova, 'build', '--release'], cwd=p, check=True, capture_output=True); K.append((nom, [p + r'\kova-out\release\tri.exe']))
 
+version = lambda p: [int(x) for x in re.findall(r'\d+', (lambda r: r.stdout + r.stderr)(subprocess.run([p, '-version'], capture_output=True, text=True)))]
+javac = {p for g in (r'C:\Program Files\*\jdk*\bin\javac.exe', r'C:\Program Files\*\*\jdk*\bin\javac.exe') for p in glob.glob(g)} | {p for p in [shutil.which('javac')] if p}
+if javac:  # le plus récent
+    p = max(javac, key=version); subprocess.run([p, '-encoding', 'UTF-8', '-d', d, src('tri.java')], check=True)
+    K.append(('Java', [os.path.join(os.path.dirname(p), 'java.exe'), '-cp', d, 'Tri'])); print('Java', '.'.join(map(str, version(p))))
+
 C = {}
 for nom, base in K + [('C', [d + r'\tri_c.exe']), ('C++', [d + r'\tri_cpp.exe']), ('Rust', [d + r'\tri_rs.exe']), ('Python', [sys.executable, src('tri.py')])]:
     for m in ('rien', 'main', 'fourni'): C[nom, m] = base + [m]
-C['LGP', 'rien'] = [lgp, d + r'\sans.last']; C['LGP', 'main'] = [lgp, src('tri.last')]
+C['LGP', 'rien'] = [lgp, d + r'\sans_tri.last']; C['LGP', 'main'] = [lgp, src('tri.last')]
+for nom, f in (('LGP sans_saut_sort', 'sans_saut_sort.last'), ('LGP timsort', 'fusion.last')): C[nom, 'rien'] = [lgp, os.path.join(d, 'sans_' + f)]; C[nom, 'fourni'] = [lgp, src(f)]
+sans = lambda c: (c[0], 'rien')  # le même programme, sans l'appel au tri
 
-k = ctypes.windll.kernel32; k.GetCurrentProcess.restype = ctypes.c_void_p  # un seul cœur rapide pour tous, en priorité haute
-k.SetProcessAffinityMask(ctypes.c_void_p(k.GetCurrentProcess()), ctypes.c_size_t(1 << 4)); k.SetPriorityClass(ctypes.c_void_p(k.GetCurrentProcess()), 0x80)
+k = ctypes.windll.kernel32; k.GetCurrentProcess.restype = ctypes.c_void_p  # un seul cœur rapide, en priorité haute
+def coeurs(masque): assert k.SetProcessAffinityMask(ctypes.c_void_p(k.GetCurrentProcess()), ctypes.c_size_t(masque))
+k.SetPriorityClass(ctypes.c_void_p(k.GetCurrentProcess()), 0x80)
 T = {c: [] for c in C}; interne = {c: [] for c in C}
 for tour in range(tours):
     for c, cmd in C.items():
         if c[0] == 'Python' and tour >= 3: continue  # très long, et l'écart est sans commune mesure
-        a = time.perf_counter(); p = subprocess.run(cmd, capture_output=True, text=True, errors='replace'); T[c].append((time.perf_counter() - a) * 1e3)
+        coeurs((1 << min(16, os.cpu_count())) - 1 if c[0] == 'Java' else 1 << 4)
+        a = time.perf_counter(); p = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace'); T[c].append((time.perf_counter() - a) * 1e3)
         assert p.returncode == 0, p.stderr
         assert (p.stdout.strip() == BON) == (c[1] != 'rien'), (c, p.stdout)
-        if c[0] != 'LGP': interne[c].append(float(p.stderr))
+        if c[0][:3] != 'LGP': interne[c].append(float(p.stderr)); continue
+        m = re.search(r'exécution ([\d.]+)(ms|µs|s)\b', p.stderr); interne[c].append(float(m[1]) * {'s': 1e3, 'ms': 1, 'µs': 1e-3}[m[2]])
 M = {c: statistics.median(v) for c, v in T.items()}
+horloge = lambda c: statistics.median(interne[c]) - (statistics.median(interne[sans(c)]) if c[0][:3] == 'LGP' else 0)
+temps = lambda c: horloge(c) if c[0][:4] == 'LGP ' else M[c] - M[sans(c)]
 print(f'5 millions de nombres de 64 bits au hasard, {tours} tours (Python : {min(tours, 3)}), résultats tous identiques\n')
 for m, titre in (('main', 'MÊME QUICKSORT ÉCRIT À LA MAIN'), ('fourni', 'TRI FOURNI PAR LE LANGAGE')):
-    print(titre); L = sorted((M[c] - M[c[0], 'rien'], c) for c in C if c[1] == m); mieux = L[0][0]
+    print(titre); L = sorted((temps(c), c) for c in C if c[1] == m); mieux = L[0][0]
     for t, c in L:
-        s = statistics.median(interne[c]) if interne[c] else None
-        print(f'  {c[0]:20}{t:9.1f} ms   x{t / mieux:6.2f}   horloge interne {f"{s:9.1f} ms" if s else "       —"}   (le plus rapide {min(T[c]) - min(T[c[0], "rien"]):.1f} ms, écart entre tours {statistics.pstdev(T[c]):.1f})')
+        print(f'  {c[0]:20}{t:9.1f} ms   x{t / mieux:6.2f}   horloge interne {horloge(c):9.1f} ms   (le plus rapide {min(T[c]) - min(T[sans(c)]):.1f} ms, écart entre tours {statistics.pstdev(T[c]):.1f})')
 print('\nHors tri (démarrage, remplissage, contrôle) :', ', '.join(f'{c[0]} {M[c]:.0f} ms' for c in C if c[1] == 'rien'))
+print('Preuve de la bibliothèque, à chaque lancement et sur un seul cœur, non comptée ci-dessus :', ', '.join(f"{n} {M[n, 'rien'] - M['LGP', 'rien']:.0f} ms" for n in ('LGP sans_saut_sort', 'LGP timsort')))

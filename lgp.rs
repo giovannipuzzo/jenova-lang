@@ -71,7 +71,7 @@ fn chacune<X: Send>(n: usize, f: impl Fn(usize) -> Res<X> + Sync) -> Res<Vec<X>>
 #[derive(Clone, Copy, PartialEq)]
 enum Mode { Verifier, Machine, Temoin }
 #[derive(Default)]
-struct Bilan { contrats: Duration, analyse: Duration, preuves: Duration, code: Duration, execution: Duration, allocs: u64, frees: u64, sortie: Vec<u8> }
+struct Bilan { contrats: Duration, analyse: Duration, preuves: Duration, code: Duration, execution: Duration, allocs: u64, frees: u64, sortie: Vec<u8>, #[cfg(test)] machine: Vec<u8> }
 
 // Trouve une bibliothèque : du fichier qui l'utilise et du nom voulu, au fichier et à son texte.
 type Cherche<'x> = &'x (dyn Fn(&Path, &str) -> Result<(PathBuf, String), String> + Sync);
@@ -149,6 +149,7 @@ fn compile(chemin: &Path, src: &str, modes: &[Mode], direct: bool, cherche: Cher
             let t = Instant::now();
             let code = machine::Code::neuf(&g, k).map_err(montre)?;
             b.code = t.elapsed();
+            #[cfg(test)] { b.machine = code.octets().to_vec(); }
             let t = Instant::now();
             let r = code.execute(direct).map_err(montre)?;
             b.execution = t.elapsed();

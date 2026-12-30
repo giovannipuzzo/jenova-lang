@@ -521,3 +521,36 @@ fn valeurs_en_registre() {
     accepte("func f(m: &mutex int, n: &int) { lock x = m { if n^ > 1 { ret } x^ = n^ } } func main() { val m = mutex 5 f(&m, &2) f(&m, &1) f(&m, &3) lock x = m { write x^ } }", &["1"]);
     accepte("func f(n: &int, r: &mut int) { val t = [n^, 7] if t[0] > 1 { ret } r^ = t[1] } func main() { val r = 0 f(&2, &mut r) write r f(&1, &mut r) write r }", &["07"]);
 }
+
+// Un `if` qui ne fait que changer une variable en registre se traduit par une copie sous condition (`cmov`), sans saut : le
+// processeur n'a rien à deviner. Rend le nombre de ces copies, ou rien si cette machine n'a pas de code machine.
+fn copies(src: &str) -> Option<usize> {
+    let b = lancer(src, &[Mode::Temoin, Mode::Machine], false).unwrap_or_else(|e| panic!("{e}\n{src}"));
+    (!b.machine.is_empty()).then(|| b.machine.windows(3).filter(|o| o[0] & 0xF8 == 0x48 && o[1] == 0x0F && o[2] & 0xF0 == 0x40).count())
+}
+#[test]
+fn choix_sans_saut() {
+    let v = [3i64, -1, 4, 1, -5, 9, 2, -6, 5, 2];
+    let prog = |c: &str, corps: &str| format!("func main() {{ val v = {v:?} val l = 0 val y = 8 val i = 0
+        while i < v.len keep 0 <= i and v.len == 10 and -50 - 3 * i <= l and l <= 50 + 3 * i and y == 8 keep all k in 0..v.len: -9 <= v[k] and v[k] <= 9 {{ val x = v[i] if {c} {{ {corps} }} write l, \" \" l = l + 0 i = i + 1 }} write y }}");
+    type Test = fn(i64, i64) -> bool; type Effet = fn(i64, i64) -> i64; // x, l
+    let tests: [(&str, Test); 10] = [("x < 2", |x, _| x < 2), ("x <= 2", |x, _| x <= 2), ("x > 2", |x, _| x > 2), ("x >= 2", |x, _| x >= 2), ("x == 2", |x, _| x == 2), ("x != 2", |x, _| x != 2),
+        ("2 > x", |x, _| 2 > x), ("l < x", |x, l| l < x), ("x * 2 - 1 > l + y", |x, l| x * 2 - 1 > l + 8), ("v[i] < y", |x, _| x < 8)];
+    let effets: [(&str, Effet); 9] = [("l = l + 1", |_, l| l + 1), ("l = l - 3", |_, l| l - 3), ("l = 1 + l", |_, l| l + 1), ("l = 7", |_, _| 7), ("l = 0", |_, _| 0), ("l = -4", |_, _| -4), ("l = x", |x, _| x), ("l = x - 5", |x, _| x - 5), ("l = y", |_, _| 8)];
+    for (c, test) in tests { for (e, effet) in effets {
+        let (mut l, mut attendu) = (0, String::new());
+        for x in v { if test(x, l) { l = effet(x, l) } attendu += &format!("{l} ") }
+        accepte(&prog(c, e), &[&(attendu + "8")]);
+        assert_ne!(copies(&prog(c, e)), Some(0), "`if {c} {{ {e} }}` garde un saut");
+    } }
+    // calculé d'avance, le débordement que la condition interdit reste sans effet
+    ok("val l = maxint val i = 0 while i < 3 keep 0 <= i { if l < maxint { l = l + 1 } if l < 0 { l = l + 5 } write l, \" \" i = i + 1 }", &["9223372036854775807 9223372036854775807 9223372036854775807 "]);
+    ok("val b = false val i = 0 while i < 4 keep 0 <= i { if i == 2 { b = true } write b, \" \" i = i + 1 }", &["false false true true "]);
+}
+#[test]
+fn choix_avec_saut() { // ce que seule la condition autorise ne se fait pas d'avance : lire une case, diviser, suivre une référence
+    for corps in ["l = v[i]", "l = 100 / x", "l = l + v[i]", "l = v.len", "l = 2 * x", "l = l + 1 l = l + 1", "write 1"] {
+        let src = format!("func main() {{ val v = [3, 1, 4] val l = 0 val x = 5 val i = 0 while i < 6 keep 0 <= i and v.len == 3 and x == 5 keep 0 <= l and l <= 200 + 4 * i keep all k in 0..v.len: 0 <= v[k] and v[k] <= 4 {{ if i < v.len {{ {corps} }} write l, \" \" l = l / 2 i = i + 1 }} }}");
+        assert!(matches!(copies(&src), None | Some(0)), "`{corps}` se fait d'avance");
+    }
+}

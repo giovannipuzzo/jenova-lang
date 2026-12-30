@@ -1,14 +1,14 @@
 # Dessine les graphiques du README à partir de resultats.csv (relevés de mesure.py et de autres/autres.py) et de formes.csv.
-# LGP est en bleu, son tri fusion en orange, tous les autres en gris. Lancer : python graphiques.py
+# LGP est en bleu, sa bibliothèque timsort en orange, tous les autres en gris. Lancer : python graphiques.py
 import csv, os
 from html import escape
 
 ici = os.path.dirname(os.path.abspath(__file__)); images = os.path.join(ici, '..', 'images'); os.makedirs(images, exist_ok=True)
-MODES = {'clair': dict(fond='#ffffff', encre='#191919', gris='#666666', axe='#c2c2c2', lgp='#257de0', fusion='#f47230', autre='#8c8c8c'),
-         'sombre': dict(fond='#0d1117', encre='#efefef', gris='#9c9c9c', axe='#474747', lgp='#338ced', fusion='#e76624', autre='#777d86')}
+MODES = {'clair': dict(fond='#ffffff', encre='#191919', gris='#666666', axe='#c2c2c2', lgp='#257de0', timsort='#f47230', autre='#8c8c8c', autre2='#4d4d4d'),
+         'sombre': dict(fond='#0d1117', encre='#efefef', gris='#9c9c9c', axe='#474747', lgp='#338ced', timsort='#e76624', autre='#777d86', autre2='#c3c8cf')}
 TITRES = {
-    'quicksort': ('Le même quicksort, écrit à la main', '5 millions de nombres, en ms : plus court = plus rapide. Python, 5 258 ms, sortirait du cadre.'),
-    'tri_fourni': ('Le tri fourni par chaque langage', '5 millions de nombres, en ms : plus court = plus rapide. Pour LGP, le quicksort écrit à la main.'),
+    'quicksort': ('Le même quicksort, écrit à la main', '5 millions de nombres, en ms : plus court = plus rapide. Python, 5 054 ms, sortirait du cadre.'),
+    'tri_fourni': ('Le tri fourni par chaque langage', '5 millions de nombres, en ms : plus court = plus rapide. Preuve des bibliothèques LGP non comprise : 0,2 s.'),
     'formes': ('Trier selon l\'ordre de départ', '5 millions de nombres, en ms : plus court = plus rapide.'),
     'programmes': ('Cinq autres programmes, LGP et Rust', 'Programme entier, en ms : plus court = plus rapide.')}
 L, GAUCHE, DROITE, E, ECART = 760, 200, 90, 20, 2  # largeur, marges, épaisseur d'une barre, espace entre deux barres voisines
@@ -16,7 +16,7 @@ L, GAUCHE, DROITE, E, ECART = 760, 200, 90, 20, 2  # largeur, marges, épaisseur
 groupes = {}
 for r in csv.DictReader(open(os.path.join(ici, 'resultats.csv'), encoding='utf-8')): groupes.setdefault(r['graphique'], {}).setdefault(r['ligne'], []).append((r['serie'], float(r['ms'])))
 for r in csv.DictReader(open(os.path.join(ici, 'formes.csv'), encoding='utf-8')): groupes.setdefault('formes', {}).setdefault(r['forme'][0].upper() + r['forme'][1:], []).append((r['tri'], float(r['ms'])))
-couleur = lambda serie: {'LGP': 'lgp', 'Quicksort LGP': 'lgp', 'Tri fusion LGP': 'fusion'}.get(serie, 'autre')
+couleur = lambda serie: {'LGP': 'lgp', 'LGP sans_saut_sort': 'lgp', 'LGP timsort': 'timsort', 'Rust sort': 'autre2'}.get(serie, 'autre')
 nombre = lambda x: f'{x:,.1f}'.replace(',', '\u202f').replace('.', ',') + ' ms'
 for nom, lignes in groupes.items():
     legende = any(len(b) > 1 for b in lignes.values()); haut = 100 if legende else 76
@@ -24,7 +24,7 @@ for nom, lignes in groupes.items():
     for mode, c in MODES.items():
         s, y = [], haut
         for ligne, barres in lignes.items():
-            h = len(barres) * E + (len(barres) - 1) * ECART; gras = ' font-weight="600"' if not legende and barres[0][0] == 'LGP' else ''
+            h = len(barres) * E + (len(barres) - 1) * ECART; gras = ' font-weight="600"' if not legende and barres[0][0].startswith('LGP') else ''
             s.append(f'<text x="{GAUCHE - 12}" y="{y + h / 2 + 5}" text-anchor="end" fill="{c["encre"]}"{gras}>{escape(ligne)}</text>')
             for i, (serie, ms) in enumerate(barres):
                 b, w = y + i * (E + ECART), ms * echelle

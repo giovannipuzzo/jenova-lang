@@ -1,16 +1,21 @@
 forme,tri,ms
-au hasard,Quicksort LGP,261.0
-au hasard,Tri fusion LGP,316.0
-au hasard,sort de Rust,92.7
-presque triée,Quicksort LGP,56.3
-presque triée,Tri fusion LGP,46.4
-presque triée,sort de Rust,118.5
-10 listes triées bout à bout,Quicksort LGP,112.7
-10 listes triées bout à bout,Tri fusion LGP,18.5
-10 listes triées bout à bout,sort de Rust,40.4
-déjà triée,Quicksort LGP,31.9
-déjà triée,Tri fusion LGP,2.5
-déjà triée,sort de Rust,1.8
-triée à l'envers,Quicksort LGP,32.2
-triée à l'envers,Tri fusion LGP,3.6
-triée à l'envers,sort de Rust,3.5
+au hasard,LGP sans_saut_sort,90.9
+au hasard,LGP timsort,314.6
+au hasard,Rust sort_unstable,54.3
+au hasard,Rust sort,91.6
+presque triée,LGP sans_saut_sort,76.5
+presque triée,LGP timsort,46.9
+presque triée,Rust sort_unstable,54.0
+presque triée,Rust sort,117.3
+10 listes triées bout à bout,LGP sans_saut_sort,55.5
+10 listes triées bout à bout,LGP timsort,18.1
+10 listes triées bout à bout,Rust sort_unstable,52.1
+10 listes triées bout à bout,Rust sort,39.9
+déjà triée,LGP sans_saut_sort,69.1
+déjà triée,LGP timsort,2.3
+déjà triée,Rust sort_unstable,1.7
+déjà triée,Rust sort,2.0
+triée à l'envers,LGP sans_saut_sort,70.5
+triée à l'envers,LGP timsort,4.0
+triée à l'envers,Rust sort_unstable,3.1
+triée à l'envers,Rust sort,3.4

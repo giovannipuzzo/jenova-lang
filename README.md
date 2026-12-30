@@ -82,12 +82,14 @@ Mesures des 28 et 30 décembre 2026. Dans tous les graphiques, plus la barre est
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/quicksort-sombre.svg">
-  <img alt="Même quicksort écrit à la main, 5 millions de nombres : C 250,6 ms, LGP 257,8 ms, Rust 258,6 ms, Kova sans contrôles 272,0 ms, C++ 274,7 ms, Kova 353,4 ms" src="images/quicksort-clair.svg">
+  <img alt="Même quicksort écrit à la main, 5 millions de nombres : C 248,9 ms, Rust 253,7 ms, LGP 257,8 ms, Kova sans contrôles 266,6 ms, C++ 268,4 ms, Java 325,3 ms, Kova 352,1 ms" src="images/quicksort-clair.svg">
 </picture>
 
-LGP est à 3 % de C et à égalité avec Rust. En plus, il a prouvé avant de lancer que le tri ne sort jamais du tableau, ne déborde pas et se termine. Pour ce quicksort, il ne prouve pas que le résultat est trié : cela, c'est contrôlé en comparant les résultats de tous les langages.
+LGP est à 4 % de C et à 2 % de Rust. En plus, il a prouvé avant de lancer que le tri ne sort jamais du tableau, ne déborde pas et se termine. Pour ce quicksort, il ne prouve pas que le résultat est trié : cela, c'est contrôlé en comparant les résultats de tous les langages.
 
-[Kova](https://github.com/kovalang-org/kova) apparaît deux fois. Dans son réglage normal, il vérifie les indices et les débordements pendant l'exécution, ce que LGP n'a pas à faire puisqu'il les a prouvés avant. Une option de Kova retire ces contrôles : il n'est alors plus qu'à 5,5 % de LGP, mais un indice faux devient un comportement indéfini, comme en C.
+[Kova](https://github.com/kovalang-org/kova) apparaît deux fois. Dans son réglage normal, il vérifie les indices et les débordements pendant l'exécution, ce que LGP n'a pas à faire puisqu'il les a prouvés avant. Une option de Kova retire ces contrôles : il n'est alors plus qu'à 3,4 % de LGP, mais un indice faux devient un comportement indéfini, comme en C.
+
+Java met 26 % de temps de plus que LGP. Lui aussi vérifie les indices pendant l'exécution, et il compile le programme pendant qu'il tourne.
 
 ### Cinq autres programmes
 
@@ -102,33 +104,37 @@ LGP gagne sur un programme et perd sur quatre, de 1 % pour le produit de matrice
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/tri_fourni-sombre.svg">
-  <img alt="Tri fourni, 5 millions de nombres : Rust 54,4 ms, Kova 142,8 ms, LGP avec un quicksort à la main 257,8 ms, C++ 294,4 ms, C 441,5 ms, Python 1 143,2 ms" src="images/tri_fourni-clair.svg">
+  <img alt="Tri fourni, 5 millions de nombres : Rust 55,6 ms, LGP biblio.sans_saut_sort 89,3 ms, Kova 141,1 ms, Java 289,9 ms, C++ 294,6 ms, LGP biblio.timsort 314,8 ms, C 436,2 ms, Python 1 083,4 ms" src="images/tri_fourni-clair.svg">
 </picture>
 
-Dans la vraie vie, on utilise le tri fourni. Celui de Rust est 4,7 fois plus rapide que le quicksort écrit en LGP, et celui de Kova 1,8 fois, car ils emploient un autre algorithme.
+Dans la vraie vie, on utilise le tri fourni. LGP en a deux, écrits en LGP dans [ses bibliothèques](#les-deux-tris-de-lgp). Sur des nombres au hasard, `sans_saut_sort` est 1,6 fois plus rapide que le tri de Kova et 3,2 fois plus que celui de Java, mais celui de Rust le bat de 1,6 fois. `timsort` arrive juste derrière C++.
 
-### La bibliothèque de tri de LGP
+Le graphique ne compte pas la preuve de la bibliothèque, refaite à chaque lancement : environ 0,2 s. En la comptant, `sans_saut_sort` serait au niveau de Java et de C++, et `timsort` passerait derrière C.
 
-[`biblio/timsort.last`](biblio/timsort.last) est un tri fusion inspiré de [timsort](https://fr.wikipedia.org/wiki/Timsort), écrit en LGP. Il repère les parties déjà triées et les fusionne. Sa vitesse dépend donc beaucoup de l'ordre de départ.
+### Les deux tris de LGP
+
+La vitesse d'un tri dépend beaucoup de l'ordre de départ, et ces deux-là se complètent.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/formes-sombre.svg">
-  <img alt="Quicksort LGP, tri fusion LGP, sort de Rust. Au hasard : 261,0, 316,0 et 92,7 ms. Presque triée : 56,3, 46,4 et 118,5 ms. 10 listes triées bout à bout : 112,7, 18,5 et 40,4 ms. Déjà triée : 31,9, 2,5 et 1,8 ms. Triée à l'envers : 32,2, 3,6 et 3,5 ms" src="images/formes-clair.svg">
+  <img alt="LGP sans_saut_sort, LGP timsort, Rust sort_unstable, Rust sort. Au hasard : 90,9, 314,6, 54,3 et 91,6 ms. Presque triée : 76,5, 46,9, 54,0 et 117,3 ms. 10 listes triées bout à bout : 55,5, 18,1, 52,1 et 39,9 ms. Déjà triée : 69,1, 2,3, 1,7 et 2,0 ms. Triée à l'envers : 70,5, 4,0, 3,1 et 3,4 ms" src="images/formes-clair.svg">
 </picture>
 
-Il est plus de deux fois plus rapide que le `sort` de Rust sur une liste presque triée ou faite de plusieurs listes triées, mais 3,4 fois plus lent sur des nombres au hasard. « Presque triée » veut dire ici qu'un nombre sur mille n'est pas à sa place.
+- **[`sans_saut_sort`](biblio/sans_saut_sort.last)** est un quicksort pour les listes en désordre. Il déplace chaque nombre sans se demander s'il le faut : le processeur n'a rien à deviner, donc jamais à recommencer.
+- **[`timsort`](biblio/timsort.last)** est un tri fusion inspiré de [timsort](https://fr.wikipedia.org/wiki/Timsort). Il repère les parties déjà triées et les fusionne. C'est le plus rapide des quatre sur une liste presque triée ou faite de plusieurs listes triées, et le plus lent au hasard.
 
-Ces temps sont ceux de l'exécution seule. Prouver la bibliothèque prend en plus environ 0,13 s à chaque lancement (0,18 s sur un seul cœur).
+« Presque triée » veut dire ici qu'un nombre sur mille n'est pas à sa place. Ces temps sont ceux de l'exécution seule.
 
 ### Conditions
 
-- **Machine :** Intel Core i9-14900KF, Windows 11, un seul cœur.
-- **Compilateurs :** MSVC 14.51 (`/O2`) pour C et C++, rustc 1.100.1 (`opt-level=3`), Kova 0.3.1 (`--release`), Python 3.15.2. GCC et Clang n'ont pas été essayés et pourraient donner d'autres temps.
-- **Méthode :** médiane de 11 passages (3 pour Python), mêmes données et même résultat exigé partout.
+- **Machine :** Intel Core i9-14900KF, Windows 11. Tout tourne sur un seul cœur, sauf Java.
+- **Compilateurs :** MSVC 14.51 (`/O2`) pour C et C++, rustc 1.100.1 (`opt-level=3`), Kova 0.3.1 (`--release`), Java 21.0.8 (OpenJDK de Microsoft, réglages d'origine), Python 3.15.2. GCC, Clang et les Java plus récents n'ont pas été essayés et pourraient donner d'autres temps.
+- **Méthode :** médiane de 11 passages (3 pour Python, 9 pour le dernier graphique), mêmes données et même résultat exigé partout. Le temps des deux bibliothèques de LGP est celui de l'exécution, affiché par `lgp`.
+- **Java :** il compile à côté du programme pendant que le tri tourne, d'où ses autres cœurs. Limité à un seul, il mettrait 341 ms au lieu de 325 pour le quicksort et 328 ms au lieu de 290 pour `Arrays.sort`. Quand le même programme trie plusieurs listes de suite, `Arrays.sort` descend vers 255 ms.
 - **Écriture en Kova :** cinq variantes du même quicksort ont été essayées. Elles vont de 323 à 351 ms avec tous les contrôles, et de 266 à 307 ms sans. Le graphique montre la traduction la plus directe.
 - **Portée :** un seul ordinateur et des nombres au hasard. Seul le dernier graphique essaie d'autres ordres de départ.
 
-Pour refaire les mesures sous Windows, avec Python et Visual Studio installés (Kova est mesuré s'il est présent) :
+Pour refaire les mesures sous Windows, avec Python et Visual Studio installés (Kova et Java sont mesurés s'ils sont présents) :
 
 ```powershell
 python course\mesure.py
@@ -218,21 +224,24 @@ La division est acceptée parce que `trie` promet une liste triée : si la premi
 - **Aucune confiance aveugle :** la bibliothèque est prouvée à chaque lancement, comme le reste du programme.
 - **Des noms séparés :** deux fichiers peuvent avoir chacun leur fonction `f`. Un programme voit les noms des bibliothèques qu'il cite lui-même, pas ceux des bibliothèques qu'elles citent. Si deux d'entre elles offrent le même nom, l'appel est refusé.
 
-Ce que la bibliothèque de tri offre :
+Les deux bibliothèques fournies trient un `vec int` :
 
-| | |
-|---|---|
-| Emploi | `trie(&mut v)`, où `v` est un `vec int` |
-| Prouvé | le résultat est trié et de même longueur, aucun indice ne sort de la liste, rien ne déborde, le tri se termine |
-| Testé, pas prouvé | les nombres sont bien les mêmes qu'au départ : LGP n'a pas de mot pour le dire |
-| Mémoire | la moitié de la liste, plus une petite pile ; rien jusqu'à 20 éléments, ni si la liste est déjà triée, ou triée à l'envers sans doublon |
+| | `biblio.sans_saut_sort` | `biblio.timsort` |
+|---|---|---|
+| Emploi | `trie_sans_saut(&mut v)` | `trie(&mut v)` |
+| À choisir pour | une liste en désordre | une liste déjà en partie triée |
+| Mémoire de travail | aucune | la moitié de la liste, plus une petite pile ; rien jusqu'à 20 éléments, ni si la liste est déjà triée, ou triée à l'envers sans doublon |
+| Pire cas | une liste faite exprès peut le rendre très lent | toujours rapide |
+
+- **Prouvé pour les deux :** le résultat est trié et de même longueur, aucun indice ne sort de la liste, rien ne déborde, le tri se termine.
+- **Testé, pas prouvé :** les nombres sont bien les mêmes qu'au départ. LGP n'a pas de mot pour le dire.
 
 ## Comment ça marche
 
 1. **Contrats :** tous les `require` et `ensure` sont vérifiés, sans lire le corps des fonctions. Un contrat impossible à respecter arrête tout ici.
 2. **Lecture** des corps, avec un analyseur lexical SIMD.
 3. **Preuves :** possession, emprunts, bornes, débordements, fin des boucles. Chaque fonction se prouve seule, donc sur tous les cœurs à la fois.
-4. **Code machine** x86-64, écrit en mémoire.
+4. **Code machine** x86-64, écrit en mémoire. Un `if` qui ne fait que changer une variable s'y traduit sans saut : le processeur n'a rien à deviner. La bibliothèque [`sans_saut_sort`](biblio/sans_saut_sort.last) en tire sa vitesse.
 5. **Exécution**, seulement si tout est prouvé.
 
 | Fichier | Rôle |
@@ -243,10 +252,10 @@ Ce que la bibliothèque de tri offre :
 | [`verif.rs`](verif.rs) | possession, emprunts, contrats, terminaison |
 | [`machine.rs`](machine.rs) | code machine x86-64 |
 | [`temoin.rs`](temoin.rs) | interpréteur de contrôle |
-| [`biblio/timsort.last`](biblio/timsort.last) | la bibliothèque de tri, en LGP |
+| [`biblio/sans_saut_sort.last`](biblio/sans_saut_sort.last), [`biblio/timsort.last`](biblio/timsort.last) | les deux tris, en LGP |
 | [`tests.rs`](tests.rs), [`limites.rs`](limites.rs), [`hasard.rs`](hasard.rs), [`biblio.rs`](biblio.rs) | tests |
 
-Le compilateur fait environ 3 300 lignes de Rust, sans compter les tests.
+Le compilateur fait environ 3 350 lignes de Rust, sans compter les tests.
 
 ## Tests
 
@@ -255,7 +264,7 @@ rustc --edition 2024 -O --test lgp.rs -o tests.exe
 .\tests.exe
 ```
 
-Il y a 61 tests. Certains fabriquent des programmes au hasard et essaient toutes les courtes suites d'instructions possibles. Chaque programme accepté tourne deux fois, en code machine et dans l'interpréteur de contrôle, et les deux résultats doivent être identiques. D'autres soumettent au prouveur des énoncés au hasard et cherchent un contre-exemple à chaque « prouvé », ou glissent 31 erreurs dans la bibliothèque de tri et vérifient que chacune est refusée.
+Il y a 68 tests. Certains fabriquent des programmes au hasard et essaient toutes les courtes suites d'instructions possibles. Chaque programme accepté tourne deux fois, en code machine et dans l'interpréteur de contrôle, et les deux résultats doivent être identiques. D'autres soumettent au prouveur des énoncés au hasard et cherchent un contre-exemple à chaque « prouvé », ou glissent 57 erreurs dans les deux bibliothèques de tri et vérifient que chacune est refusée.
 
 ## Limites
 
@@ -263,7 +272,7 @@ Il y a 61 tests. Certains fabriquent des programmes au hasard et essaient toutes
 - **Compilateur non prouvé :** les tests ont déjà révélé des failles de sécurité mémoire et une fuite, corrigées depuis. D'autres peuvent rester.
 - **Pas de fichier `.exe` :** le code machine est refait en mémoire à chaque lancement.
 - **Testé sous Windows x86-64 seulement :** du code existe pour Linux x86-64, mais il n'a jamais été essayé. Sur un autre processeur, c'est l'interpréteur, bien plus lent, qui prend le relais.
-- **Une seule bibliothèque fournie**, le tri. Il n'y a ni nombres à virgule, ni fichiers, ni saisie au clavier, ni réseau. `using` ne charge que du LGP, pas une bibliothèque écrite en C ou en Rust.
+- **Deux bibliothèques fournies seulement**, deux tris. Il n'y a ni nombres à virgule, ni fichiers, ni saisie au clavier, ni réseau. `using` ne charge que du LGP, pas une bibliothèque écrite en C ou en Rust.
 - **Un seul `lock` à la fois**, pour rendre les blocages impossibles.
 - **Pile ou mémoire épuisée :** le programme s'arrête en cours de route, avec un message.
 - **Messages d'erreur** en français uniquement.

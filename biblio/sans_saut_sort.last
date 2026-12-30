@@ -1,0 +1,85 @@
+# Quicksort sans saut. Pour s'en servir : `using biblio.sans_saut_sort`, puis `trie_sans_saut(&mut v)`.
+#
+# Chaque nombre est échangé dans tous les cas, puis la limite entre petits et grands avance ou non. `if x < p { l = l + 1 }`
+# se compile sans saut : sur des nombres au hasard, le processeur n'a donc rien à deviner. Aucune mémoire de travail.
+#
+# Prouvé avant de lancer : le résultat est trié, aucun indice ne sort de la liste, rien ne déborde, et le tri finit.
+# Pas prouvé, faute de mot pour le dire en LGP : ce sont les mêmes éléments qu'au départ. Les tests le contrôlent.
+# Le temps n'est pas garanti : une liste faite exprès peut le rendre très lent. Avec `biblio.timsort`, cela n'arrive pas.
+
+func trie_sans_saut(v: &mut vec int)
+  ensure v.len == old v.len
+  ensure all k in 1..v.len: v[k - 1] <= v[k]
+{
+  val n = v.len
+  tranche(v, &0, &n, &minint, &maxint)
+}
+
+# Trie v[a..b], dont toutes les valeurs vont de bas à haut. Elles y restent : c'est ce qui permet de recoller les deux moitiés.
+func tranche(v: &mut vec int, a: &int, b: &int, bas: &int, haut: &int)
+  require 0 <= a^ and a^ <= b^ and b^ <= v.len
+  require all k in a^..b^: bas^ <= v[k] and v[k] <= haut^
+  ensure v.len == old v.len
+  ensure all k in a^ + 1..b^: v[k - 1] <= v[k]
+  ensure all k in a^..b^: bas^ <= v[k] and v[k] <= haut^
+  ensure all k in 0..a^: v[k] == old v[k]
+  ensure all k in b^..v.len: v[k] == old v[k]
+  down b^ - a^
+{
+  if b^ - a^ < 2 { ret }
+  if b^ - a^ > 40 { mediane(v, a, b, bas, haut) } else { swap v[a^], v[a^ + (b^ - a^) / 2] }
+  val p = v[a^]                                  # le pivot
+  val l = a^ + 1                                 # v[a+1..l] : plus petits que p ; v[l..i] : les autres
+  val i = l
+  while i < b^
+    keep a^ < l and l <= i and i <= b^ and v.len == old v.len and v[a^] == p
+    keep all k in a^ + 1..l: v[k] < p
+    keep all k in l..i: p <= v[k]
+    keep all k in a^..b^: bas^ <= v[k] and v[k] <= haut^
+    keep all k in 0..a^: v[k] == old v[k]
+    keep all k in b^..v.len: v[k] == old v[k]
+  {
+    val x = v[i]
+    v[i] = v[l]
+    v[l] = x
+    if x < p { l = l + 1 }
+    i = i + 1
+  }
+  swap v[a^], v[l - 1]
+  if l == a^ + 1 {                               # le pivot est le plus petit : écarter d'un coup tous ses égaux
+    i = l
+    while i < b^
+      keep a^ < l and l <= i and i <= b^ and v.len == old v.len
+      keep all k in a^..l: v[k] == p
+      keep all k in l..b^: p <= v[k]
+      keep all k in a^..b^: bas^ <= v[k] and v[k] <= haut^
+      keep all k in 0..a^: v[k] == old v[k]
+      keep all k in b^..v.len: v[k] == old v[k]
+    {
+      val x = v[i]
+      v[i] = v[l]
+      v[l] = x
+      if x <= p { l = l + 1 }
+      i = i + 1
+    }
+  } else { tranche(v, a, &(l - 1), bas, &p) }
+  tranche(v, &l, b, &p, haut)
+}
+
+# Met en tête la médiane de trois valeurs, prises au quart, au milieu et aux trois quarts : un bon pivot, même si la liste a déjà un ordre.
+func mediane(v: &mut vec int, a: &int, b: &int, bas: &int, haut: &int)
+  require 0 <= a^ and a^ + 4 <= b^ and b^ <= v.len
+  require all k in a^..b^: bas^ <= v[k] and v[k] <= haut^
+  ensure v.len == old v.len
+  ensure all k in a^..b^: bas^ <= v[k] and v[k] <= haut^
+  ensure all k in 0..a^: v[k] == old v[k]
+  ensure all k in b^..v.len: v[k] == old v[k]
+{
+  val g = a^ + (b^ - a^) / 4
+  val m = a^ + (b^ - a^) / 2
+  val d = m + (b^ - a^) / 4
+  if v[m] < v[g] { swap v[m], v[g] }
+  if v[d] < v[m] { swap v[d], v[m] }
+  if v[m] < v[g] { swap v[m], v[g] }
+  swap v[a^], v[m]
+}

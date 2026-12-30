@@ -11,6 +11,7 @@ mod reel { // autre processeur : la machine témoin fait le travail
     pub struct Code<'a, 'g>(&'g Prog<'a>, usize);
     impl<'a, 'g> Code<'a, 'g> {
         pub fn neuf(g: &'g Prog<'a>, k: usize) -> Res<Self> { Ok(Code(g, k)) }
+        #[cfg(test)] pub fn octets(&self) -> &[u8] { &[] }
         pub fn execute(&self, direct: bool) -> Res<Fin> {
             let mut t = crate::temoin::Temoin::neuf(self.0);
             let r = t.demarre(self.1);
@@ -923,6 +924,7 @@ impl<'a, 'g> Gen<'a, 'g> {
                 self.garde = mutex.then_some(g); self.instr(corps); self.deverrouille(); self.garde = None;
             }
             N::Bloc(l, ..) => { let n = self.vivantes.len(); for &s in a.liste(l) { self.instr(s) } self.quitte(n); self.vivantes.truncate(n) }
+            N::If(c, x, 0) if let Some(k) = self.choix(c, x) => self.choisit(c, k),
             N::If(c, x, y) => {
                 let (sinon, fin) = (self.s.etiquette(), self.s.etiquette());
                 if let N::Bloc(l, ..) = a.n[x as usize] && let [s] = *a.liste(l) && let N::Ret = a.n[s as usize] && !self.avant_cadre && self.garde.is_none() && !self.vivantes.clone().iter().any(|&x| self.possede(self.tv[x as usize])) {
@@ -938,6 +940,35 @@ impl<'a, 'g> Gen<'a, 'g> {
             n => unreachable!("{n:?}"),
         }
         self.bas = b;
+    }
+    // `if c { x = y + k }`, quand x est en registre et y à portée de main : calculer y + k dans tous les cas, puis ne le copier
+    // dans x que si c est vrai. Le processeur n'a rien à deviner, donc rien à refaire quand c est imprévisible. Seuls
+    // conviennent les calculs sans danger même si c est faux : une case ou une division attendent, elles, que c soit vrai.
+    fn choix(&mut self, c: Id, corps: Id) -> Option<(u8, O, i32)> { // registre de x, y, k
+        let a = self.a;
+        let (N::Bin(Op::Eq | Op::Ne | Op::Lt | Op::Le | Op::Gt | Op::Ge, g, _), N::Bloc(l, ..)) = (a.n[c as usize], a.n[corps as usize]) else { return None };
+        let &[s] = a.liste(l) else { return None };
+        let N::Set(l, e) = a.n[s as usize] else { return None };
+        let N::Place(x, chemin) = a.n[l as usize] else { unreachable!() };
+        if *a.t[g as usize] == Ty::Text || chemin.0 != chemin.1 || self.muette[x as usize] || !matches!(self.tv[x as usize], Ty::Int | Ty::Bool) { return None }
+        let R(r) = self.ou[x as usize] else { return None };
+        let (y, k) = match a.n[e as usize] {
+            N::Bin(Op::Plus, y, k) if let Some(O::I(k)) = self.direct(k) => (y, k),
+            N::Bin(Op::Plus, k, y) if let Some(O::I(k)) = self.direct(k) => (y, k),
+            N::Bin(Op::Moins, y, k) if let Some(O::I(k)) = self.direct(k) => (y, k.checked_neg()?),
+            _ => (e, 0),
+        };
+        match self.direct(y)? { y @ O::M(R(_)) => Some((r, y, k)), y if k == 0 && matches!(y, O::I(_) | O::M(Mem(RBP, _))) => Some((r, y, 0)), _ => None }
+    }
+    fn choisit(&mut self, c: Id, (r, y, k): (u8, O, i32)) {
+        let N::Bin(op, g, d) = self.a.n[c as usize] else { unreachable!() };
+        let cc = self.compare(op, g, d, 0);
+        let m = match y { // ni `mov` ni `lea` ne touchent au résultat de la comparaison
+            O::I(k) => { self.s.range_imm(R(RAX), k); R(RAX) }
+            O::M(R(y)) if k != 0 => { self.s.adresse(RAX, Mem(y, k)); R(RAX) }
+            O::M(m) => m,
+        };
+        self.s.op(&[0x0F, 0x40 | cc], r, m); // cmov
     }
     fn appelee(&mut self, k: u32, d: u32, p: Pos) -> u32 { let t = self.a.versions[d as usize].iter().map(|t| subst(t, &self.args)).collect(); self.version(k, t, p) }
     // Un dernier appel à soi-même : donner aux paramètres leurs nouvelles valeurs et reprendre au début, sans empiler. Impossible
@@ -1049,6 +1080,7 @@ impl Code {
         let Some(base) = executable(&m.code) else { return err(0, "arrêt : mémoire insuffisante") };
         Ok(Code { base, taille: m.code.len(), debut: m.debuts[0], formes: m.formes.into(), constantes: m.constantes })
     }
+    #[cfg(test)] pub fn octets(&self) -> &[u8] { unsafe { std::slice::from_raw_parts(self.base as *const u8, self.taille) } } // SAFETY : la zone reste lisible tant que `self` vit
     pub fn execute(&self, direct: bool) -> Res<Fin> { // une seule fois par programme
         let p = Partage { formes: self.formes.take(), vide: self.constantes[0].as_ptr() as usize, entre: self.base, sortie: Mutex::new(vec![]), direct, terminal: direct && std::io::stdout().is_terminal(), actifs: AtomicUsize::new(0), arret: AtomicBool::new(false) };
         let x = 0u8; // la pile de ce fil fait crate::PILE octets, à peine entamée
