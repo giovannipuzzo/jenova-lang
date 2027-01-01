@@ -218,10 +218,10 @@ fn timsorted_premiere_erreur() { // les preuves longues se partagent les cœurs 
     for _ in 0..5 { refuse(&[("p.jnv", "using biblio.sorting func main() { val v = [2, 1] timsorted(&mut v) }"), ("biblio/sorting.jnv", &deux)], &format!("dans biblio/sorting.jnv, ligne {premiere},")) }
 }
 
-// ── biblio/opArithmétiques.jnv ──
+// ── biblio/Arithmétiques.jnv ──
 // Jénova prouve qu'elle ne déborde pas et qu'elle finit, pas que ce qu'elle calcule est Fibonacci : on le compare ici à d'autres calculs.
-const ARITHMETIQUES: &str = include_str!("biblio/opArithmétiques.jnv");
-fn arithmetiques(programme: &str) -> Result<String, String> { essaie(&[("p.jnv", &format!("using biblio.opArithmétiques {programme}")), ("biblio/opArithmétiques.jnv", ARITHMETIQUES)]) }
+const ARITHMETIQUES: &str = include_str!("biblio/Arithmétiques.jnv");
+fn arithmetiques(programme: &str) -> Result<String, String> { essaie(&[("p.jnv", &format!("using biblio.Arithmétiques {programme}")), ("biblio/Arithmétiques.jnv", ARITHMETIQUES)]) }
 fn calcule(programme: &str, attendu: &str) { let r = arithmetiques(programme).unwrap_or_else(|m| panic!("refusé à tort :\n{m}\n{programme}")); assert!(r == attendu, "{programme}\nattendu {attendu}\nobtenu  {r}") }
 fn additions(n: usize) -> String { // F(n) écrit en décimal, un chiffre par case, par additions seulement
     let (mut a, mut b) = (vec![0u8], vec![1u8]);
@@ -272,12 +272,12 @@ fn arithmetiques_contrats() {
 }
 #[test]
 fn arithmetiques_exemple() { // l'exemple du README, tel qu'il y est écrit
-    let p = include_str!("README.md").split("```nim\n").find(|b| b.starts_with("using biblio.opArithmétiques")).unwrap().split("```").next().unwrap();
-    accepte(&[("p.jnv", p), ("biblio/opArithmétiques.jnv", ARITHMETIQUES)], &format!("{}\n{}\n{}", additions(50), matrice(1_000_000_000_000, 1_000_000_007), additions(300)));
+    let p = include_str!("README.md").split("```nim\n").find(|b| b.starts_with("using biblio.Arithmétiques")).unwrap().split("```").next().unwrap();
+    accepte(&[("p.jnv", p), ("biblio/Arithmétiques.jnv", ARITHMETIQUES)], &format!("{}\n{}\n{}", additions(50), matrice(1_000_000_000_000, 1_000_000_007), additions(300)));
 }
 #[test]
 fn arithmetiques_sabote() { // un débordement, un indice de trop, une division en moins ou un calcul sans fin : tout est refusé avant de lancer
-    sabote("opArithmétiques", ARITHMETIQUES, "val r = 0 fibonacci(&5, &mut r)", &[
+    sabote("Arithmétiques", ARITHMETIQUES, "val r = 0 fibonacci(&5, &mut r)", &[
         ("if a <= maxint - b { s = a + b }", "s = a + b"), ("if u >= 0 { s = u }", "if u > 0 { s = u }"), ("val b = 1 % m", "val b = 1"), ("val t = 2 * b^ - a^", "val t = 2 * b^ + a^"), ("  ramene(&mut t, d)\n", ""), ("  ramene(&mut z, d)\n", ""),
         ("val x = a^ * t % d^", "val x = a^ * t"), ("reste_double(&(n^ / 2), d, a, b)", "reste_double(n, d, a, b)"), ("if t^ < 0 { t^ = u }", ""), ("if n^ == 0 { a^ = 0 b^ = 1 % d^ ret }", ""), ("(x - y + 1000000009)", "(x - y)"), ("    e = e / 2\n", ""),
         ("if i < b.len { s = s + b[i] }", "s = s + b[i]"), ("if i < a.len { s = s - a[i] }", "s = s - a[i]"), ("if s >= 1000000000 { s = s - 1000000000 r = 1 }\n    a[i] = s", "a[i] = s"), ("if s < 0 { s = s + 1000000000 r = -1 }", ""), ("z[i + j] = t - r * 1000000000", "z[i + j] = t"),
@@ -286,6 +286,6 @@ fn arithmetiques_sabote() { // un débordement, un indice de trop, une division 
 }
 #[test]
 fn arithmetiques_avec_les_tris() { // les deux bibliothèques dans un même programme
-    let p = "using biblio.sorting using biblio.opArithmétiques func main() { val v = [5, 3, 9] val w = [8, 2, 4] val r = 0 timsorted(&mut v) notimesorted(&mut w) fibonacci(&12, &mut r) write v[0], w[0], r }";
-    accepte(&[("p.jnv", p), ("biblio/sorting.jnv", SORTING), ("biblio/opArithmétiques.jnv", ARITHMETIQUES)], "32144");
+    let p = "using biblio.sorting using biblio.Arithmétiques func main() { val v = [5, 3, 9] val w = [8, 2, 4] val r = 0 timsorted(&mut v) notimesorted(&mut w) fibonacci(&12, &mut r) write v[0], w[0], r }";
+    accepte(&[("p.jnv", p), ("biblio/sorting.jnv", SORTING), ("biblio/Arithmétiques.jnv", ARITHMETIQUES)], "32144");
 }

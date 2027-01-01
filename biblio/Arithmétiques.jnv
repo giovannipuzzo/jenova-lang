@@ -1,4 +1,4 @@
-# Opérations arithmétiques. Pour s'en servir : `using biblio.opArithmétiques`, en tête du programme.
+# Opérations arithmétiques. Pour s'en servir : `using biblio.Arithmétiques`, en tête du programme.
 #
 #   fibonacci(&n, &mut r)             r = F(n), exact, pour n de 0 à 92 : au-delà, un `int` est trop petit
 #   fibonacci_reste(&n, &d, &mut r)   r = le reste de F(n) divisé par d, aussi grand que soit n

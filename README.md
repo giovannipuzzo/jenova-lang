@@ -242,12 +242,12 @@ Elle contient deux tris, chacun pour un `vec int` :
 - **Prouvé pour les deux :** le résultat est trié et de même longueur, aucun indice ne sort de la liste, rien ne déborde, le tri se termine.
 - **Testé, pas prouvé :** les nombres sont bien les mêmes qu'au départ. Jénova n'a pas de mot pour le dire.
 
-### Calculer : `biblio.opArithmétiques`
+### Calculer : `biblio.Arithmétiques`
 
 Elle ne contient pour l'instant que la suite de Fibonacci ; d'autres calculs pourront la rejoindre.
 
 ```nim
-using biblio.opArithmétiques
+using biblio.Arithmétiques
 
 func main() {
   val r = 0
@@ -292,7 +292,7 @@ Dans les deux bibliothèques, un commentaire en tête de chaque fonction importa
 | [`machine.rs`](machine.rs) | code machine x86-64 |
 | [`temoin.rs`](temoin.rs) | interpréteur de contrôle |
 | [`biblio/sorting.jnv`](biblio/sorting.jnv) | les deux tris, en Jénova |
-| [`biblio/opArithmétiques.jnv`](biblio/opArithm%C3%A9tiques.jnv) | Fibonacci, en Jénova |
+| [`biblio/Arithmétiques.jnv`](biblio/Arithm%C3%A9tiques.jnv) | Fibonacci, en Jénova |
 | [`tests.rs`](tests.rs), [`limites.rs`](limites.rs), [`hasard.rs`](hasard.rs), [`biblio.rs`](biblio.rs) | tests |
 
 Le compilateur fait environ 3 500 lignes de Rust, sans compter les tests.
