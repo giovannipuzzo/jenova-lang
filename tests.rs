@@ -378,6 +378,16 @@ fn affichage_annonce() { // `write` avant `func` : cette fonction affiche du tex
 }
 
 #[test]
+fn numero_de_version() {
+    // Le journal commence par la version du compilateur, et aucune version n'y manque.
+    let lit = |v: &str| -> [u32; 3] { v.split('.').map(|n| n.parse().unwrap()).collect::<Vec<_>>().try_into().unwrap() };
+    let v: Vec<_> = include_str!("CHANGELOG.md").lines().filter_map(|l| l.strip_prefix("## ")).map(|t| lit(t.split(' ').next().unwrap())).collect();
+    assert_eq!(v[0], lit(super::VERSION));
+    for d in v.windows(2) { let [a, b, c] = d[1]; assert!([[a, b, c + 1], [a, b + 1, 0], [a + 1, 0, 0]].contains(&d[0]), "{:?} ne suit pas {:?}", d[0], d[1]) }
+    assert_eq!(v.last(), Some(&[0, 1, 0]));
+}
+
+#[test]
 fn demo() {
     accepte(include_str!("demo.jnv"), &["7 * 7 = 49, prouvé : 100\n", "625 est en case 25\n", "5 4 3 2 1 0 \n", "premier : Lilia\n", "gauche puis droite 42 (21 octets)\n", "25\n",
         "journal : ouvert\n", "somme : 332833500\n", "longueur 1000\n"]);

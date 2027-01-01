@@ -3,7 +3,7 @@
 Un petit langage de programmation qui **prouve chaque programme avant de le lancer**, gère la mémoire comme Rust et produit directement du code machine. Ses fichiers finissent en `.jnv`.
 
 > [!WARNING]
-> **Jénova est un langage expérimental, un prototype.** Il sert à explorer une idée, pas à écrire de vrais logiciels. La syntaxe peut changer sans prévenir, il n'y a ni vraie bibliothèque standard ni nombres à virgule, et le compilateur lui-même n'est pas prouvé : il peut contenir des erreurs. Voir [les limites](#limites).
+> **Jénova est un langage expérimental, un prototype.** Il sert à explorer une idée, pas à écrire de vrais logiciels. La syntaxe peut changer d'une version à l'autre (voir le [journal des versions](CHANGELOG.md)), il n'y a ni vraie bibliothèque standard ni nombres à virgule, et le compilateur lui-même n'est pas prouvé : il peut contenir des erreurs. Voir [les limites](#limites).
 
 ## L'idée
 
@@ -164,6 +164,7 @@ rustc --edition 2024 -O jenova.rs -o jenova.exe
 | `jenova fichier.jnv --verifier` | prouve seulement |
 | `jenova fichier.jnv --temoin` | lance dans l'interpréteur qui recontrôle tout, lentement |
 | `jenova --impact nom [nom…]` | dit quels fichiers ouvrir pour changer ces fonctions ou ces types |
+| `jenova --version` | donne le numéro de version |
 
 [`demo.jnv`](demo.jnv) montre presque tout le langage en 110 lignes, et [`using.jnv`](using.jnv) l'emploi d'une bibliothèque.
 
@@ -377,6 +378,7 @@ Dans les deux bibliothèques, un commentaire en tête de chaque fonction importa
 | [`biblio/sorting.jnv`](biblio/sorting.jnv) | les deux tris, en Jénova |
 | [`biblio/Arithmétiques.jnv`](biblio/Arithm%C3%A9tiques.jnv) | Fibonacci, en Jénova |
 | [`tests.rs`](tests.rs), [`limites.rs`](limites.rs), [`hasard.rs`](hasard.rs), [`biblio.rs`](biblio.rs) | tests |
+| [`CHANGELOG.md`](CHANGELOG.md) | ce que chaque version change, et comment mettre à jour un programme |
 
 Le compilateur fait environ 3 800 lignes de Rust, sans compter les tests.
 
@@ -387,7 +389,7 @@ rustc --edition 2024 -O --test jenova.rs -o tests.exe
 .\tests.exe
 ```
 
-Il y a 99 tests. Certains fabriquent des programmes au hasard et essaient toutes les courtes suites d'instructions possibles. Chaque programme accepté tourne deux fois, en code machine et dans l'interpréteur de contrôle, et les deux résultats doivent être identiques. D'autres soumettent au prouveur des énoncés au hasard et cherchent un contre-exemple à chaque « prouvé », ou glissent 79 erreurs dans les deux bibliothèques et vérifient que chacune est refusée.
+Il y a 100 tests. Certains fabriquent des programmes au hasard et essaient toutes les courtes suites d'instructions possibles. Chaque programme accepté tourne deux fois, en code machine et dans l'interpréteur de contrôle, et les deux résultats doivent être identiques. D'autres soumettent au prouveur des énoncés au hasard et cherchent un contre-exemple à chaque « prouvé », ou glissent 79 erreurs dans les deux bibliothèques et vérifient que chacune est refusée.
 
 ## Limites
 

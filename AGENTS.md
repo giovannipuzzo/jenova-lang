@@ -31,6 +31,7 @@ Le compilateur est en Rust. Ouvrir seulement la ligne qui correspond à la deman
 | vitesse ou code machine | `machine.rs`, et `temoin.rs` si le résultat change |
 | commandes, `using`, messages d'erreur | `jenova.rs` |
 | commande `--impact` | `impact.rs` |
+| nouveauté, ou changement qui bloque d'anciens programmes | monter `VERSION` dans `jenova.rs` et l'expliquer en haut de `CHANGELOG.md` |
 | tris, calculs | `jenova --impact`, puis `biblio/` |
 
 Ici, la commande s'écrit `.\jenova.exe`. Compiler : `rustc --edition 2024 -O jenova.rs -o jenova.exe`. Tester : `rustc --edition 2024 -O --test jenova.rs -o tests.exe`, puis `.\tests.exe`.

@@ -163,8 +163,11 @@ fn compile(chemin: &Path, src: &str, modes: &[Mode], direct: bool, cherche: Cher
     Ok(b)
 }
 
+pub const VERSION: &str = "0.12.0"; // la même que la première de CHANGELOG.md
+
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
+    if args.iter().any(|a| a == "--version") { println!("jenova {VERSION}"); return }
     if args.iter().any(|a| a == "--impact") {
         let noms: Vec<&str> = args.iter().filter(|a| !a.starts_with("--")).map(|a| &a[..]).collect();
         if noms.is_empty() { eprintln!("usage : jenova --impact nom [nom…], depuis le dossier du projet"); std::process::exit(2) }
@@ -172,7 +175,7 @@ fn main() {
         let (t, trouve) = impact::sur_disque(Path::new("."), jenova.parent().unwrap_or(Path::new("")), &noms);
         print!("{t}"); std::process::exit(!trouve as i32)
     }
-    let Some(chemin) = args.iter().find(|a| !a.starts_with("--")) else { eprintln!("usage : jenova fichier.jnv [--verifier | --temoin]\n        jenova --impact nom [nom…]"); std::process::exit(2) };
+    let Some(chemin) = args.iter().find(|a| !a.starts_with("--")) else { eprintln!("usage : jenova fichier.jnv [--verifier | --temoin]\n        jenova --impact nom [nom…]\n        jenova --version"); std::process::exit(2) };
     let mode = if args.iter().any(|a| a == "--verifier") { Mode::Verifier } else if args.iter().any(|a| a == "--temoin") { Mode::Temoin } else { Mode::Machine };
     let src = std::fs::read_to_string(chemin).unwrap_or_else(|e| { eprintln!("{chemin} : {e}"); std::process::exit(2) });
     let ici = Path::new(chemin).canonicalize().unwrap_or_else(|_| chemin.into());
