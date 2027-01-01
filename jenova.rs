@@ -3,7 +3,7 @@
 //
 //   prog  = { "using" nom { "." nom } }               (`using a.b` : les fonctions et les types de a/b.jnv)
 //           { "type" nom [ gen ] "{" [ nom ":" type { "," nom ":" type } ] "}"
-//           | { "require" expr | "ensure" expr | "down" expr } "func" nom [ gen ] "(" [ param { "," param } ] ")" bloc }
+//           | { "require" expr | "ensure" expr | "down" expr | "write" } "func" nom [ gen ] "(" [ param { "," param } ] ")" bloc }
 //   gen   = "[" nom { "," nom } "]"
 //   param = nom ":" "&" [ "mut" ] type                  (toujours par référence, rien n'est renvoyé)
 //   type  = "int" | "bool" | "text" | nom [ "[" type { "," type } "]" ]

@@ -33,13 +33,13 @@
       "comment": "l'en-tête, jusqu'à la parenthèse fermante : entre parenthèses, tout nom qui n'est pas suivi de « : » est un type",
       "begin": "\\bfunc\\b",
       "beginCaptures": { "0": { "name": "storage.type.function.jenova" } },
-      "end": "(?=\\{|\\b(?:func|type|require|ensure|down)\\b)",
+      "end": "(?=\\{|\\b(?:func|type|require|ensure|down|write)\\b)",
       "patterns": [
         { "include": "#commentaire" },
         { "include": "#generiques" },
         {
           "begin": "\\(",
-          "end": "\\)|(?=\\{|\\b(?:func|type|require|ensure|down)\\b)",
+          "end": "\\)|(?=\\{|\\b(?:func|type|require|ensure|down|write)\\b)",
           "patterns": [
             { "include": "#commentaire" },
             { "match": "[\\p{L}_][\\p{L}\\p{N}_]*(?=\\s*:)", "name": "variable.parameter.jenova" },
@@ -52,13 +52,13 @@
     "type": {
       "begin": "\\btype\\b",
       "beginCaptures": { "0": { "name": "storage.type.struct.jenova" } },
-      "end": "(?=\\b(?:func|type|require|ensure|down)\\b)",
+      "end": "(?=\\b(?:func|type|require|ensure|down|write)\\b)",
       "patterns": [
         { "include": "#commentaire" },
         { "include": "#generiques" },
         {
           "begin": "\\{",
-          "end": "\\}|(?=\\b(?:func|type|require|ensure|down)\\b)",
+          "end": "\\}|(?=\\b(?:func|type|require|ensure|down|write)\\b)",
           "patterns": [
             { "include": "#commentaire" },
             { "match": "[\\p{L}_][\\p{L}\\p{N}_]*(?=\\s*:)", "name": "variable.other.property.jenova" },

@@ -31,7 +31,8 @@ impl Fichier {
         let (m, premier, mut i) = (mots(&self.texte, 0).collect::<Vec<_>>(), v.len(), 0);
         while i < m.len() {
             let mut j = i;
-            if matches!(m[i].1, "require" | "ensure" | "down") { while j < m.len() && !matches!(m[j].1, "func" | "type" | "using" | "while" | "{" | "}") { j += 1 } } // un contrat va avec le `func` qui le suit
+            let annonce = |i: usize| m[i].1 == "write" && m.get(i + 1).is_some_and(|m| matches!(m.1, "func" | "require" | "ensure" | "down")); // dans un corps, `write` est suivi d'une valeur
+            if matches!(m[i].1, "require" | "ensure" | "down") || annonce(i) { while j < m.len() && !matches!(m[j].1, "func" | "type" | "using" | "while" | "{" | "}") { j += 1 } } // un contrat va avec le `func` qui le suit
             if j < m.len() && (m[j].1 == "func" || j == i && m[j].1 == "type") {
                 let nom = m.get(j + 1).filter(|x| x.2).map_or("(sans nom)", |x| x.1);
                 let borne = if v.len() > premier { v[v.len() - 1].fin } else { 0 };
@@ -306,6 +307,11 @@ Si le nom, les arguments ou le contrat changent, aussi : main.jnv
 À lancer avant et après, pour comparer le résultat : main.jnv");
     }
     #[test]
+    fn impact_affichage_annonce() { // `write` fait partie du contrat, mais seulement avant `func`
+        let (t, _) = sur(&[("a.jnv", "func h() { g() write 1 }\nwrite\nrequire n^ > 0\nfunc f(n: &int) { write n^ }\n# dit 2\nwrite func g() { f(&2) write 2 }")], &["g"]);
+        assert!(t.starts_with("g, dans a.jnv, lignes 5 à 6\n  appelée par :\n    h, dans a.jnv, ligne 1 : ligne 1\n  appelle :\n    f, dans a.jnv\n      write\n      require n^ > 0\n      func f(n: &int)\n"), "{t}");
+    }
+    #[test]
     fn impact_plusieurs_changements() {
         let (t, ok) = sur(STOCK, &["retire", "ajoute", "retire"]);
         assert!(ok && t.ends_with("À ouvrir : stock.jnv\nSi le nom, les arguments ou le contrat changent, aussi : retour.jnv, vente.jnv\n3 fichiers .jnv sur 4 ; les autres n'ont pas à être lus.\nÀ lancer avant et après, pour comparer le résultat : main.jnv\n"), "{t}");
@@ -420,7 +426,7 @@ Si le nom ou les champs changent, aussi : u.jnv, v.jnv
                 t += &format!("type T{i} {{ a: int, b: int }}\n");
                 for &d in &defs[i] {
                     if de(2) == 0 { t += "# a(&1) dans un commentaire }\nrequire n^ > 0 and \"b(\" == \"b(\"\n" }
-                    t += &format!("func {}(n: &int) {{\n", NOMS[d]);
+                    t += &format!("{}func {}(n: &int) {{\n  write \"b(n)\"\n", if NOMS[d] == "main" { "" } else { "write\n" }, NOMS[d]); // toutes affichent, donc l'annoncent
                     for _ in 0..de(5) {
                         let m = de(5);
                         let ok = defs[i].contains(&m) || vus.iter().filter(|&&j| defs[j].contains(&m)).count() == 1;

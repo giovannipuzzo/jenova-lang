@@ -2,7 +2,7 @@
   "name": "jenova",
   "displayName": "Jénova (.jnv)",
   "description": "Couleurs, crochets et commentaires pour les fichiers .jnv",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "publisher": "jenova",
   "engines": { "vscode": "^1.60.0" },
   "categories": ["Programming Languages"],

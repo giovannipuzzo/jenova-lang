@@ -47,13 +47,13 @@ fn syntaxe() {
 fn preuves_avant_ce_qu_elles_decrivent() {
     // `require`, `ensure` et `down` avant `func`, dans l'ordre qu'on veut ; `keep` et `down` avant `while`
     accepte("require b^ != 0 require a^ >= 0 ensure q^ == a^ / b^ func div(a: &int, b: &int, q: &mut int) { q^ = a^ / b^ } func main() { val q = 0 div(&7, &2, &mut q) write q }", &["3"]);
-    accepte("down n^ require n^ >= 0 func f(n: &int) { write n^ if n^ > 0 { f(&(n^ - 1)) } } type P { a: int } require p.a > 0 func g(p: &P) { write 9 / p.a } func main() { f(&2) g(&P(3)) }", &["2103"]);
+    accepte("down n^ require n^ >= 0 write func f(n: &int) { write n^ if n^ > 0 { f(&(n^ - 1)) } } type P { a: int } require p.a > 0 write func g(p: &P) { write 9 / p.a } func main() { f(&2) g(&P(3)) }", &["2103"]);
     accepte("ensure x^ == old y^ and y^ == old x^ func echange[T](x: &mut T, y: &mut T) { swap x^, y^ } func main() { val a = 1 val b = 2 echange(&mut a, &mut b) write a, b }", &["21"]);
     accepte("func main() { val i = 0 val s = 0 keep 0 <= i and i <= 4 keep s == 2 * i down 4 - i while i != 4 { s = s + 2 i = i + 1 } write s, 8 / i }", &["82"]);
     accepte("func main() { val i = 0 if true { } keep 0 <= i while i < 2 { val j = 0 keep 0 <= j while j < 2 { write i, j, \" \" j = j + 1 } i = i + 1 } while i < 3 { i = i + 1 } write i }", &["00 01 10 11 3"]);
     // un contrat ne déborde pas sur la fonction d'avant, ni sur celle d'après
-    refuse("require a^ > 0 func f(a: &int) { } func g(a: &int) { write 1 / a^ } func main() { }", "diviseur");
-    refuse("func g(a: &int) { write 1 / a^ } require a^ > 0 func f(a: &int) { } func main() { }", "diviseur");
+    refuse("require a^ > 0 func f(a: &int) { } write func g(a: &int) { write 1 / a^ } func main() { }", "diviseur");
+    refuse("write func g(a: &int) { write 1 / a^ } require a^ > 0 func f(a: &int) { } func main() { }", "diviseur");
     // l'ancienne place est refusée, en disant où écrire
     for c in ["require a^ > 0", "ensure a^ == old a^", "down a^"] { let mot = c.split(' ').next().unwrap(); refuse(&format!("func f(a: &int) {c} {{ }} func main() {{ }}"), &format!("colonne 17 : `{mot}` se place avant `func`")) }
     for c in ["keep 0 <= i", "down 3 - i"] { let mot = &c[..4]; refuse(&format!("func main() {{ val i = 0 while i < 3 {c} {{ i = i + 1 }} }}"), &format!("colonne 37 : `{mot}` se place avant `while`")) }
@@ -98,10 +98,10 @@ fn contrats_avant_tout() {
     accepte("require n^ > 0 and p^ - n^ >= minint ensure p^ < old p^ func f(p: &mut int, n: &int) { p^ = p^ - n^ } func main() { val x = 1 f(&mut x, &3) write x }", &["-2"]);
     accepte("require a^ * b^ == 6 or a^ == 0 func f(a: &int, b: &int) { } func main() { }", &[]);
     // 2. tous les corps sont lus avant la première preuve : lire ne coûte presque rien, prouver coûte cher
-    refuse("func f(a: &int) { write 1 / a^ } func g() { 1 + } func main() { }", "nom attendu");
+    refuse("write func f(a: &int) { write 1 / a^ } func g() { 1 + } func main() { }", "nom attendu");
     // 3. les contrats étant lus d'abord, une fonction peut être appelée avant sa définition
-    accepte("func main() { f(&1) } require a^ > 0 func f(a: &int) { write a^ }", &["1"]);
-    refuse("func main() { f(&0) } require a^ > 0 func f(a: &int) { write a^ }", "require `a^ > 0` de `f`");
+    accepte("func main() { f(&1) } require a^ > 0 write func f(a: &int) { write a^ }", &["1"]);
+    refuse("func main() { f(&0) } require a^ > 0 write func f(a: &int) { write a^ }", "require `a^ > 0` de `f`");
     accepte("require n^ >= 0 down n^ func pair(n: &int, r: &mut bool) { if n^ == 0 { r^ = true } else { impair(&(n^ - 1), r) } }
              require n^ >= 0 down n^ func impair(n: &int, r: &mut bool) { if n^ == 0 { r^ = false } else { pair(&(n^ - 1), r) } }
              func main() { val r = false pair(&10, &mut r) write r }", &["true"]);
@@ -114,9 +114,9 @@ fn premiere_erreur_du_source() {
     let lente = "val s = 0 ".to_string() + &"if a^ > s { s = a^ } else { s = 1 - s / 2 } ".repeat(5);
     for (l130, l131) in [(lente.as_str(), ""), ("", lente.as_str())] {
         let src: String = (0..400).map(|k| match k {
-            130 => format!("func f{k}(a: &int) {{ {l130} write 1 / a^ }}\n"),
-            131.. => format!("func f{k}(a: &int) {{ {l131} write 2 / a^ }}\n"),
-            _ => format!("require a^ > {k} func f{k}(a: &int) {{ write 1 / a^ }}\n"),
+            130 => format!("write func f{k}(a: &int) {{ {l130} write 1 / a^ }}\n"),
+            131.. => format!("write func f{k}(a: &int) {{ {l131} write 2 / a^ }}\n"),
+            _ => format!("require a^ > {k} write func f{k}(a: &int) {{ write 1 / a^ }}\n"),
         }).collect();
         for _ in 0..20 { refuse(&format!("{src}func main() {{ }}"), "ligne 131, ") }
         let src = src.replace("{ ", "{ 1 + ").replacen("func f200(a: &int)", "require a^ != a^ func f200(a: &int)", 1).replacen("func f300(a: &int)", "require false func f300(a: &int)", 1);
@@ -133,7 +133,7 @@ fn arguments_par_reference() {
         refuse(&format!("func f(a: {t}) {{ }} func main() {{ }}"), "se passe par référence");
         accepte(&format!("func f(a: &{t}, b: &mut {t}) {{ }} func main() {{ }}"), &[]);
     }
-    accepte("func f(a: &&int, b: &box &int) { write a^^, b^^^ } func main() { val x = 1 val r = &x f(&r, &box r) }", &["11"]);
+    accepte("write func f(a: &&int, b: &box &int) { write a^^, b^^^ } func main() { val x = 1 val r = &x f(&r, &box r) }", &["11"]);
     // appel : `&` et `&mut` s'écrivent, comme en Rust
     accepte(&format!("{PLUS1}func main() {{ val x = 4 val r = 0 plus1(&x, &mut r) write r }}"), &["5"]);
     refuse(&format!("{PLUS1}func main() {{ val x = 4 val r = 0 plus1(x, &mut r) }}"), "écrire `&`");
@@ -155,7 +155,7 @@ fn aucune_valeur_renvoyee() {
     refuse("func f(a: &int): int { } func main() { }", "ne renvoie rien");
     refuse("func f(a: &int) { ret a^ } func main() { }", "`ret` ne renvoie rien");
     refuse("func g() { } func f() { ret g() } func main() { }", "`ret` ne renvoie rien");
-    refuse("func f() { ret write 1 } func main() { }", "`ret` ne renvoie rien"); // code mort
+    refuse("write func f() { ret write 1 } func main() { }", "`ret` ne renvoie rien"); // code mort
     refuse(&format!("{PLUS1}func main() {{ val r = 0 val y = plus1(&1, &mut r) }}"), "`plus1(…)` ne renvoie rien");
     refuse(&format!("{PLUS1}func main() {{ val r = 0 write 1 + plus1(&1, &mut r) }}"), "`plus1(…)` ne renvoie rien");
     refuse("func f() { } func main() { g() }", "fonction inconnue `g`");
@@ -178,7 +178,7 @@ fn temporaires() {
     ok("val r = &5 write r^ val s = &mut 5 s^ = s^ + 1 write s^", &["5", "6"]);
     ok("val x = 1 val r = &mut (x) r^ = 5 write x", &["5"]); // des parenthèses ne font pas une copie
     // le temporaire possède sa valeur : libéré une fois par tour, sorti de la variable qu'il a prise
-    accepte("require b^^ < 100 func f(v: &vec int, b: &box int) { write v.len + b^^ } func main() { val i = 0 while i < 3 { f(&[0; 2], &box i) i = i + 1 } }", &["2", "3", "4"]);
+    accepte("require b^^ < 100 write func f(v: &vec int, b: &box int) { write v.len + b^^ } func main() { val i = 0 while i < 3 { f(&[0; 2], &box i) i = i + 1 } }", &["2", "3", "4"]);
     ko("val b = box 5 val r = &box b write b^", "a été déplacée");
     ok("val v = [1; 2] val r = &mut clone v r[0] = 9 write v[0] + r[0]", &["10"]);
     // il vit jusqu'à la fin de son bloc, pas plus
@@ -207,7 +207,7 @@ fn preuves() {
     refuse("require 2 * x^ == 7 func f(x: &int) { } func main() { f(&3) }", "require");
     refuse("require 1 > 0 func main() { }", "`main`");
     // `old` dans un require vise bien les arguments, pas l'appelant
-    refuse("require old b^ != 0 func g(b: &int) { write 1 / b^ } require a^ != 0 func f(a: &int) { g(&0) } func main() { f(&1) }", "require");
+    refuse("require old b^ != 0 write func g(b: &int) { write 1 / b^ } require a^ != 0 write func f(a: &int) { g(&0) } func main() { f(&1) }", "require");
 }
 
 #[test]
@@ -248,7 +248,7 @@ fn possession() {
     refuse("func f(v: &vec int) { val w = v^ } func main() { }", "déplacer hors d'un pointeur");
     // elle peut en revanche remplacer le contenu : l'ancien est libéré, le nouveau appartient à l'appelant
     accepte("require n^ >= 0 ensure v.len == n^ func serie(n: &int, v: &mut vec int) { val w = [1; n^] v^ = w } func main() { val v = [0; 2] serie(&4, &mut v) write v[3] }", &["1"]);
-    refuse("func f(v: &mut vec int) { val w = [1; 3] v^ = w write w.len } func main() { }", "a été déplacée");
+    refuse("write func f(v: &mut vec int) { val w = [1; 3] v^ = w write w.len } func main() { }", "a été déplacée");
 }
 
 #[test]
@@ -267,7 +267,7 @@ fn emprunts() {
     refuse("func f(a: &int, b: &mut int) { } func main() { val x = 1 f(&x, &mut x) }", "même appel");
     refuse("func f(a: &mut int, b: &mut int) { } func g(p: &mut int) { f(p, p) } func main() { }", "même appel");
     refuse("func f(a: &mut int) { } func main() { val x = 1 val r = &x f(&mut x) write r^ }", "encore empruntée par `r`");
-    accepte("require a^ == b^ and b^ == 1 func f(a: &int, b: &int) { write a^ + b^ } func main() { val x = 1 f(&x, &x) }", &["2"]);
+    accepte("require a^ == b^ and b^ == 1 write func f(a: &int, b: &int) { write a^ + b^ } func main() { val x = 1 f(&x, &x) }", &["2"]);
     // l'emprunt d'un appel s'arrête avec lui
     accepte("ensure a^ == 3 func f(a: &mut int) { a^ = 3 } func main() { val x = 1 f(&mut x) f(&mut x) x = x + 1 write x }", &["4"]);
     // réemprunt : r reste utilisable après p, pas pendant
@@ -293,8 +293,8 @@ fn durees_de_vie() {
     ko("val v = [4; 2] val p = &v[0] val w = v write p^", "encore empruntée par `p`");
     ok("val x = 1 val b = box &x write b^^", &["1"]);
     // un paramètre peut viser une variable locale tant qu'il ne sert plus après elle
-    accepte("func f(a: &int) { { val x = 7 a = &x write a^ } } func main() { f(&1) }", &["7"]);
-    refuse("func f(a: &int) { { val x = 7 a = &x } write a^ } func main() { f(&1) }", "ne vit pas assez longtemps");
+    accepte("write func f(a: &int) { { val x = 7 a = &x write a^ } } func main() { f(&1) }", &["7"]);
+    refuse("write func f(a: &int) { { val x = 7 a = &x } write a^ } func main() { f(&1) }", "ne vit pas assez longtemps");
     // r vise x ou y selon la branche : les deux restent empruntées
     ko("val x = 1 val y = 2 val r = &mut x if x > 0 { r = &mut y } write y r^ = 9", "encore empruntée par `r`");
     ko("val x = 1 val y = 2 val r = &mut x if x > 0 { r = &mut y } write x r^ = 9", "encore empruntée par `r`");
@@ -342,13 +342,39 @@ fn pointeurs_intelligents() {
 #[test]
 fn arithmetique() {
     ok("write 7 % 3 write -7 / 2 write -7 % 3", &["1", "-3", "-1"]);
-    accepte("require i^ >= 0 and v.len > 0 func f(i: &int, v: &vec int) { write v[i^ % v.len] } func main() { val v = [3; 4] f(&9, &v) }", &["3"]);
-    refuse("require v.len > 0 func f(i: &int, v: &vec int) { write v[i^ % v.len] } func main() { }", "indice dans les bornes");
+    accepte("require i^ >= 0 and v.len > 0 write func f(i: &int, v: &vec int) { write v[i^ % v.len] } func main() { val v = [3; 4] f(&9, &v) }", &["3"]);
+    refuse("require v.len > 0 write func f(i: &int, v: &vec int) { write v[i^ % v.len] } func main() { }", "indice dans les bornes");
     ko("val x = 9223372036854775807 write x + 1", "`+` tient sur 64 bits");
     ko("val x = 4000000000 write x * x * x * x * x * x", "`*` tient sur 64 bits");
     // court-circuit : l'indice n'est lu que si la garde est vraie
-    accepte("func f(v: &vec int, i: &int) { write 0 <= i^ and i^ < v.len and v[i^] == 0 } func main() { val v = [0; 2] f(&v, &5) f(&v, &1) }", &["false", "true"]);
-    refuse("func f(v: &vec int, i: &int) { write 0 <= i^ or v[i^] == 0 } func main() { }", "indice dans les bornes");
+    accepte("write func f(v: &vec int, i: &int) { write 0 <= i^ and i^ < v.len and v[i^] == 0 } func main() { val v = [0; 2] f(&v, &5) f(&v, &1) }", &["false", "true"]);
+    refuse("write func f(v: &vec int, i: &int) { write 0 <= i^ or v[i^] == 0 } func main() { }", "indice dans les bornes");
+}
+
+#[test]
+fn affichage_annonce() { // `write` avant `func` : cette fonction affiche du texte. Sans lui, elle n'en affiche pas, ni ce qu'elle appelle.
+    accepte("write func f(a: &int) { write a^ } func main() { f(&3) write 4 }", &["3", "4"]);
+    accepte("require a^ > 0 write ensure r^ == a^ func f(a: &int, r: &mut int) { r^ = a^ write 1 / a^ } func main() { val r = 0 f(&1, &mut r) write r }", &["1", "1"]);
+    accepte("# un mot sur f\nrequire n^ >= 0 down n^ write\nfunc f(n: &int) { if n^ > 0 { write n^ f(&(n^ - 1)) } } write func g[T](x: &T) { f(&2) } func main() { g(&true) }", &["2", "1"]);
+    let sans = "`f` affiche du texte sans l'annoncer : écrire `write` avant `func`";
+    refuse("func main() { }\nfunc f(a: &int) { val b = a^ write b write a^ }", &format!("ligne 2, colonne 30 : {sans}"));
+    for c in ["if a^ > 0 { } else { write 1 }", "val i = 0 while i < 3 { i = i + 1 write i }", "{ ret } write 1", "val m = mutex 1 lock x = m { write x^ }", "if false { write 1 }"] { refuse(&format!("func f(a: &int) {{ {c} }} func main() {{ }}"), sans) }
+    // de proche en proche : appeler une fonction qui affiche, c'est afficher
+    let g = "`g` affiche du texte en appelant `f`, sans l'annoncer : écrire `write` avant `func`";
+    refuse("write func f() { write 1 }\nfunc g() { f() } func main() { g() }", &format!("ligne 2, colonne 12 : {g}"));
+    refuse("write func f() { write 1 } func g() { par { f() } } func main() { }", g);
+    refuse("func f() { main() } func main() { }", "`f` affiche du texte en appelant `main`"); // `main` n'annonce rien : il peut toujours afficher
+    // une annonce fausse est refusée aussi : elle reste donc vraie quand le programme change
+    refuse("func main() { }\nrequire a^ > 0 write func f(a: &int) { }", "ligne 2, colonne 16 : `write` en trop : `f` n'affiche rien");
+    refuse("require n^ >= 0 down n^ write func f(n: &int) { if n^ > 0 { f(&(n^ - 1)) } } func main() { }", "`write` en trop");
+    refuse("write func main() { }", "`write` en trop");
+    accepte("write func main() { write 1 }", &["1"]);
+    accepte("ensure r.len >= old r.len func f(r: &mut text) { append r, \"write\", 1 } func main() { val r = \"\" f(&mut r) write r }", &["write1"]); // composer un texte n'est pas l'afficher
+    refuse("func f() write { write 1 } func main() { }", "colonne 10 : `write` se place avant `func`");
+    refuse("write write func f() { write 1 } func main() { }", "colonne 7 : `func` attendu, `write` trouvé");
+    refuse("write 1 func f() { write 1 } func main() { }", "colonne 7 : `func` attendu, `1` trouvé");
+    refuse("write 1 + 2", "colonne 7 : `func` attendu, `1` trouvé"); // un programme sans `main`
+    refuse("write type T { } func main() { }", "`func` attendu");
 }
 
 #[test]
@@ -363,6 +389,6 @@ fn coloration() { // la grammaire de VS Code connaît tous les mots réservés d
     let motifs = motifs.replace(r"\\b", " "); // `\b`, une limite de mot, s'écrit avec deux barres en JSON
     let mots: Vec<_> = motifs.split(|c: char| !c.is_ascii_alphanumeric()).collect();
     let oublies: Vec<_> = super::lecture::RESERVES.iter().filter(|m| !mots.contains(m)).collect();
-    assert!(!include_str!("vscode/syntaxes/jenova.tmLanguage.json").contains("func|type)"), "un `type` s'arrête aussi au contrat de la fonction qui le suit");
+    assert!(!include_str!("vscode/syntaxes/jenova.tmLanguage.json").contains("require|ensure|down)"), "un `type` s'arrête aussi au contrat de la fonction qui le suit");
     assert!(oublies.is_empty(), "sans couleur dans vscode/syntaxes/jenova.tmLanguage.json : {oublies:?}");
 }

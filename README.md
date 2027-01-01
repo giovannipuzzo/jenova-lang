@@ -185,15 +185,15 @@ Sur GitHub, qui ne connaît pas Jénova, les fichiers `.jnv` empruntent les coul
 timsorted, dans biblio/sorting.jnv, lignes 107 à 156
   appelée par :
     main, dans course/fusion.jnv, lignes 4 à 24 : ligne 15
-    bilan, dans using.jnv, lignes 9 à 16 : ligne 11
+    bilan, dans using.jnv, lignes 9 à 17 : ligne 12
   appelle :
     […]
   cité aussi dans :
     […]
-    biblio.rs, lignes 106, 109, 127, 155, 165 et 4 autres
+    biblio.rs, lignes 108, 111, 129, 157, 167 et 4 autres
     […]
 
-bilan, dans using.jnv, lignes 9 à 16
+bilan, dans using.jnv, lignes 9 à 17
   appelée par :
     main, dans using.jnv, lignes 4 à 7 : ligne 6
   appelle :
@@ -212,7 +212,7 @@ Si le nom, les arguments ou le contrat changent, aussi : course/fusion.jnv
 
 - **Où chercher :** la commande regarde le dossier où l'on est et ses sous-dossiers.
 - **Quoi lire :** la réponse donne les lignes de chaque fonction, et le contrat de celles qu'elle appelle. Il est donc inutile d'ouvrir leurs fichiers.
-- **Ce que le contrat ne dit pas :** si seul le corps d'une fonction change, les preuves des autres restent valables, mais un texte affiché peut changer. La dernière ligne donne les programmes qui finissent par appeler la fonction : les lancer avant et après, puis comparer, montre la différence.
+- **Ce que le contrat ne dit pas :** si seul le corps d'une fonction change, les preuves des autres restent valables, mais le contrat ne dit pas tout : il annonce qu'un texte est affiché, pas lequel. La dernière ligne donne les programmes qui finissent par appeler la fonction : les lancer avant et après, puis comparer, montre la différence.
 - **Autres fichiers :** « cité aussi dans » donne les lignes du README, des scripts ou des tests où le nom apparaît.
 - **Nom inconnu :** avec un mot de la demande, comme `jenova --impact pivot`, la réponse dit quelles fonctions en parlent.
 - **Même nom dans plusieurs fichiers :** `sorting.timsorted` désigne celle de `sorting.jnv`.
@@ -233,6 +233,7 @@ Pour qu'une IA le fasse à chaque demande, la règle est écrite dans [`AGENTS.m
 | exiger, promettre | `require`, `ensure`, avant `func` |
 | aider à prouver une boucle | `keep` (reste vrai à chaque tour), `down` (baisse à chaque tour), avant `while` |
 | prouver qu'une fonction qui s'appelle elle-même finit | `down` (baisse à chaque appel), avant `func` |
+| annoncer qu'une fonction affiche du texte | `write`, seul, avant `func` |
 | parler de tout un tableau | `all k in 0..v.len: v[k] >= 0` |
 | parler de la valeur à l'entrée | `old v.len` |
 | sortir d'une fonction | `ret`, sans valeur : le résultat passe par un `&mut` |
@@ -252,6 +253,38 @@ Pour qu'une IA le fasse à chaque demande, la règle est écrite dans [`AGENTS.m
 
 La grammaire complète est en tête de [`jenova.rs`](jenova.rs).
 
+### Une fonction dit si elle affiche du texte
+
+Le contrat d'une fonction l'annonce avec `write`, avant `func`. Sans lui, la fonction n'affiche rien, ni elle, ni celles qu'elle appelle :
+
+```nim
+require 0 <= n^ and n^ <= reste^
+ensure reste^ == old reste^ - n^
+func retire(reste: &mut int, n: &int) { reste^ = reste^ - n^ }
+
+require 0 <= n^ and n^ <= reste^
+write                                  # cette fonction affiche du texte
+func vend(reste: &mut int, n: &int) {
+  retire(reste, n)
+  write "vendu : ", n^, "\n"
+}
+
+func main() {
+  val stock = 500
+  vend(&mut stock, &30)
+}
+```
+
+Un affichage oublié dans `retire` après un essai est donc refusé, avant de lancer le programme :
+
+```text
+ligne 3, colonne 62 : `retire` affiche du texte sans l'annoncer : écrire `write` avant `func`
+  | func retire(reste: &mut int, n: &int) { reste^ = reste^ - n^ write "essai" }
+  |                                                              ^
+```
+
+Une annonce fausse est refusée aussi : on peut toujours croire le contrat. Seul `main` n'a rien à annoncer. Le contrat dit qu'un texte est affiché, mais pas lequel.
+
 ## Les bibliothèques
 
 Une bibliothèque est un simple fichier `.jnv`. `using` donne accès à ses fonctions et à ses types :
@@ -265,6 +298,7 @@ func main() {
 }
 
 require v.len == 3
+write
 func bilan(v: &mut vec int) {
   timsorted(v)
   if v[0] > 0 { write 1000 / v[2], "\n" }
@@ -353,7 +387,7 @@ rustc --edition 2024 -O --test jenova.rs -o tests.exe
 .\tests.exe
 ```
 
-Il y a 97 tests. Certains fabriquent des programmes au hasard et essaient toutes les courtes suites d'instructions possibles. Chaque programme accepté tourne deux fois, en code machine et dans l'interpréteur de contrôle, et les deux résultats doivent être identiques. D'autres soumettent au prouveur des énoncés au hasard et cherchent un contre-exemple à chaque « prouvé », ou glissent 79 erreurs dans les deux bibliothèques et vérifient que chacune est refusée.
+Il y a 99 tests. Certains fabriquent des programmes au hasard et essaient toutes les courtes suites d'instructions possibles. Chaque programme accepté tourne deux fois, en code machine et dans l'interpréteur de contrôle, et les deux résultats doivent être identiques. D'autres soumettent au prouveur des énoncés au hasard et cherchent un contre-exemple à chaque « prouvé », ou glissent 79 erreurs dans les deux bibliothèques et vérifient que chacune est refusée.
 
 ## Limites
 

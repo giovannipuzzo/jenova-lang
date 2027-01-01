@@ -33,6 +33,7 @@ func cherche(v: &vec int, x: &int, ou: &mut int) {
 # Récursion : `down` donne une mesure positive qui baisse à chaque appel.
 require n^ >= 0
 down n^
+write                                            # elle affiche du texte
 func compte(n: &int) { write n^, " " if n^ > 0 { compte(&(n^ - 1)) } }
 
 # ── 2. Types, textes et génériques ──

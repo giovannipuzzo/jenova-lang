@@ -203,7 +203,7 @@ fn hasard() {
                 }
                 let c = c.join("\n  ");
                 s.ecrit = c.contains("write") || g.fns.iter().any(|f| f.ecrit && c.contains(&format!("{}(", f.nom)));
-                let essai = format!("{prog}{clauses}{tete} {{ {c} }}\n");
+                let essai = format!("{prog}{clauses}{}{tete} {{ {c} }}\n", if s.ecrit { "write " } else { "" });
                 if essaie(&format!("{essai}func main() {{ }}")) { prog = essai; g.fns.push(s); break }
             }
         }
@@ -279,7 +279,7 @@ fn toutes_les_suites_de_partages() {
 fn toutes_les_suites_de_parametres() { // le code machine garde en registre ce que montrent `v`, `r` et `n` : chaque suite pourrait le périmer
     let c = toutes_dans("require v.len > 0 ensure v.len > 0 func agit(v: &mut vec int, r: &mut int) { push v, r^ r^ = v[0] % 9 if v[0] > 5 { v^ = [r^, 2] } }
         func main() { val v = [3] val r = 4 f(&mut v, &mut r, &2) write \" \", v.len, r }
-        require v.len > 0 and 0 <= n^ and n^ <= 2 ensure v.len > 0 down n^ func f(v: &mut vec int, r: &mut int, n: &int) { val w = [7] write r^, v[0], v.len, n^",
+        require v.len > 0 and 0 <= n^ and n^ <= 2 ensure v.len > 0 down n^ write func f(v: &mut vec int, r: &mut int, n: &int) { val w = [7] write r^, v[0], v.len, n^",
         &["r^ = r^ % 9 + 1", "push v, r^", "v[0] = r^ % 5", "r^ = v[0] % 7 - r^ % 3", "swap r^, v[0]", "v^ = [4, 5]", "swap v^, w", "{ val x = pop v push v, x % 7 }", "agit(v, r)", "agit(&mut v^, &mut r^)", "agit(&mut w, r)",
           "{ val m = &mut v^ push m, 3 m[0] = 8 }", "{ val m = &mut r^ m^ = 6 }", "{ val m = v push m, 1 }", "write r^, r^, v[0], v[0], v.len, w.len, n^", "if n^ > 0 { f(v, r, &(n^ - 1)) }", "if n^ > 0 { f(&mut w, r, &(n^ - 1)) ret }", "if n^ > 0 { f(v, &mut v[0], &(n^ - 1)) ret }", "if v[0] == 4 { ret }"], longueur(4));
     eprintln!("paramètres : {} suites essayées, {} acceptées", c.0, c.1);
@@ -289,9 +289,9 @@ fn toutes_les_suites_de_parametres() { // le code machine garde en registre ce q
 #[test]
 fn toutes_les_suites_d_appels() { // les arguments passent par des registres, et les `&mut int` en ressortent : chaque suite mêle ces allers et retours
     let c = toutes_dans("func un(r: &mut int, n: &int) { r^ = r^ % 9 * 2 + n^ % 5 } require v.len > 0 ensure v.len > 0 func deux(a: &mut int, v: &mut vec int, b: &mut int) { a^ = v[0] % 7 if b^ > 6 { ret } push v, a^ b^ = a^ + v.len % 9 }
-        func vu(p: &int, q: &&int) { write p^, q^^, \" \" } func change(r: &mut int) { val m = &mut r^ m^ = m^ % 5 + 3 }
+        write func vu(p: &int, q: &&int) { write p^, q^^, \" \" } func change(r: &mut int) { val m = &mut r^ m^ = m^ % 5 + 3 }
         func main() { val v = [3] val r = 4 val s = 5 f(&2, &mut r, &mut v, &mut s) write \" \", v.len, r, s }
-        require v.len > 0 and 0 <= n^ and n^ <= 2 ensure v.len > 0 down n^ func f(n: &int, r: &mut int, v: &mut vec int, s: &mut int) { val a = 6 write r^, s^, \" \"",
+        require v.len > 0 and 0 <= n^ and n^ <= 2 ensure v.len > 0 down n^ write func f(n: &int, r: &mut int, v: &mut vec int, s: &mut int) { val a = 6 write r^, s^, \" \"",
         &["un(r, s)", "un(&mut s^, r)", "un(&mut a, n)", "un(&mut v[0], &(a % 9 - r^ % 9))", "deux(r, v, s)", "deux(s, v, &mut a)", "change(r)", "change(&mut a)", "vu(r, &&s^)", "vu(&a, &&(r^ % 9 + 1))", "swap r^, a", "r^ = a % 9 + n^", "if s^ > 5 { s^ = r^ }",
           "if n^ > 0 { f(&(n^ - 1), s, v, r) }", "if n^ > 0 { f(&(n^ - 1), &mut a, v, s) ret }", "if n^ > 0 { f(&(n^ - 1), r, &mut [a, s^], &mut v[0]) }", "if r^ == 4 { ret }", "write a, r^, s^, v[0], v.len, n^"], longueur(4));
     eprintln!("appels : {} suites essayées, {} acceptées", c.0, c.1);

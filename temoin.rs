@@ -140,7 +140,9 @@ impl<'a, 'g> Temoin<'a, 'g> {
         self.controle(c, c.req, base + n, base + n, "require")?;
         if a.vieux || c.vieux { for (i, &d) in args.iter().enumerate() { let D::Ref(o, j) = d else { panic!("BUG : argument {d:?}") }; let v = self.double(self.mem[o].1[j]); let o = self.alloue(vec![v]); self.mem[0].1[base + 2 * n + i] = D::Ref(o, 0) } }
         (self.a, self.base, self.vieux) = (a, base, base + 2 * n);
+        let deja = self.sortie.len();
         self.instr(a.racine)?; // les arguments sont des références : rien à libérer pour eux
+        assert!(self.sortie.len() == deja || c.affiche != 0 || self.g.sigs[k].nom == "main", "BUG : `{}` affiche du texte sans l'avoir annoncé", self.g.sigs[k].nom);
         (self.a, self.base, self.vieux) = avant;
         self.controle(c, c.ens, base + n, base + 2 * n, "ensure")?;
         if a.vieux || c.vieux { for i in 0..args.len() { if let D::Ref(o, _) = self.mem[0].1[base + 2 * n + i] { self.detruit(D::Obj(o)) } } }

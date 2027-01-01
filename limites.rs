@@ -87,8 +87,8 @@ fn contenu_des_vec() {
     ko("val v = [7; 3] v[1] = 4 write 1 / (v[1] - 4)", "diviseur");
     ko("val v = [7; 3] v[1] = 0 write 1 / v[1]", "diviseur");
     // l'indice écrit est inconnu : la case lue a pu changer
-    refuse("require 0 <= i^ and i^ < v.len and v.len == 3 func f(v: &mut vec int, i: &int) { v[0] = 1 v[i^] = 0 write 1 / v[0] } func main() { }", "diviseur");
-    accepte("require 0 < i^ and i^ < v.len and v.len == 3 ensure v.len == 3 func f(v: &mut vec int, i: &int) { v[0] = 1 v[i^] = 0 write 1 / v[0] } func main() { val v = [5; 3] f(&mut v, &2) write v[0], v[1], v[2] }", &["1", "1", "5", "0"]);
+    refuse("require 0 <= i^ and i^ < v.len and v.len == 3 write func f(v: &mut vec int, i: &int) { v[0] = 1 v[i^] = 0 write 1 / v[0] } func main() { }", "diviseur");
+    accepte("require 0 < i^ and i^ < v.len and v.len == 3 ensure v.len == 3 write func f(v: &mut vec int, i: &int) { v[0] = 1 v[i^] = 0 write 1 / v[0] } func main() { val v = [5; 3] f(&mut v, &2) write v[0], v[1], v[2] }", &["1", "1", "5", "0"]);
     // `all` : dans un contrat, un invariant, et chez l'appelant
     let carres = "require v.len <= 1000000 ensure v.len == old v.len ensure all k in 0..v.len: v[k] == k * k func carres(v: &mut vec int)
         { val i = 0 keep 0 <= i and i <= v.len and v.len == old v.len keep all k in 0..i: v[k] == k * k while i < v.len { v[i] = i * i i = i + 1 } }\n";
@@ -162,8 +162,8 @@ fn references_rangees() {
     ko("val a = 0 val b = box &a val c = b a = 1 write c^^", "encore empruntée par `c`"); // le prêt suit le déplacement
     ko("val x = 1 val b = box &mut x", "`&mut` ne se range");
     ko("val x = 1 val b = box &x val r = &mut b", "`&mut`");
-    accepte("func f(b: &box &int) { write b^^^ } func main() { val x = 3 val b = box &x f(&b) }", &["3"]);
-    accepte("type Vue { v: &vec int, i: int } require 0 <= a.i and a.i < a.v.len func lit(a: &Vue) { write a.v[a.i] } func main() { val v = [4, 5] val a = Vue(&v, 1) lit(&a) }", &["5"]);
+    accepte("write func f(b: &box &int) { write b^^^ } func main() { val x = 3 val b = box &x f(&b) }", &["3"]);
+    accepte("type Vue { v: &vec int, i: int } require 0 <= a.i and a.i < a.v.len write func lit(a: &Vue) { write a.v[a.i] } func main() { val v = [4, 5] val a = Vue(&v, 1) lit(&a) }", &["5"]);
     refuse("type Vue { v: &vec int, i: int } func main() { val v = [4, 5] val a = Vue(&v, 1) val w = v write a.i }", "encore empruntée par `a`");
     refuse("type P { r: &int, x: int } func main() { val z = 0 val p = P(&z, 1) p.r = &p.x }", "elle-même");
 }
@@ -215,7 +215,7 @@ fn generiques() {
     accepte(&format!("{e}func main() {{ val x = 1 val y = 2 echange(&mut x, &mut y) write x, y, 1 / (x - y) val t = \"a\" val u = \"b\" echange(&mut t, &mut u) write t, u }}"), &["2", "1", "1", "b", "a"]);
     refuse(&format!("{e}func main() {{ val x = 1 val t = \"a\" echange(&mut x, &mut t) }}"), "mauvais type");
     refuse("ensure a^ == old b^ func f[T](a: &mut T, b: &mut T) { } func main() { }", "ensure");
-    refuse("func f[T](a: &T) { write a^ + 1 } func main() { }", "opérandes incompatibles");
+    refuse("write func f[T](a: &T) { write a^ + 1 } func main() { }", "opérandes incompatibles");
     refuse("func f[T](a: &T) { val b = a^ } func main() { }", "déplacer hors");
     refuse("func f[T](a: &T) { val b = clone a^ } func main() { }", "`clone`");
     accepte("type Paire[A, B] { a: A, b: B } func premier[A, B](p: &Paire[A, B], n: &mut int) { n^ = 1 } func main() { val p = Paire(1, \"deux\") val q = Paire(true, Paire(3, 4)) write p.a, p.b, q.a, q.b.b val n = 0 premier(&q, &mut n) write n }", &["1deuxtrue4", "1"]);
@@ -377,12 +377,12 @@ fn references_en_registre() {
              func relais(x: &int, y: &int, r: &mut int) { val a = x^ garde(x, y, r) garde(y, &(a % 9 + 1), r) if a > 0 { garde(&(r^ % 100), y, r) } }
              require n^ >= 0 down n^ func bruit(n: &int) { val a = n^ val b = a * 0 + 77 if a > 0 and b > 0 { bruit(&(a - 1)) } }
              func main() { val a = 5 val b = 6 val r = 0 relais(&a, &b, &mut r) write r, a, b }", &["66656"]);
-    accepte("type R { r: &int, k: int } func f(x: &int, n: &int) { val a = x val b = R(x, n^) val c = box n a = n bruit(b.r) if b.r^ == x^ { write a^, b.r^, c^^ } }
-             func bruit(n: &int) { val a = 7 val b = [n^; 2] if b[0] == n^ { a = 8 } write a }
+    accepte("type R { r: &int, k: int } write func f(x: &int, n: &int) { val a = x val b = R(x, n^) val c = box n a = n bruit(b.r) if b.r^ == x^ { write a^, b.r^, c^^ } }
+             write func bruit(n: &int) { val a = 7 val b = [n^; 2] if b[0] == n^ { a = 8 } write a }
              func main() { val x = 1 f(&x, &2) f(&(x + 2), &x) }", &["82128131"]);
     // un `vec` agrandi par un appel, par `push`, remplacé ou échangé : son bloc a changé de place
     accepte("require n^ >= 0 ensure v.len == old v.len + n^ func remplit(v: &mut vec int, n: &int) { val i = 0 keep 0 <= i and i <= n^ and v.len == old v.len + i while i < n^ { push v, i i = i + 1 } }
-             require v.len >= 1 ensure v.len >= 1 func f(v: &mut vec int, r: &mut int) {
+             require v.len >= 1 ensure v.len >= 1 write func f(v: &mut vec int, r: &mut int) {
                  r^ = v[0] remplit(v, &100) write r^, v[0], v[0], v.len, \" \"
                  remplit(&mut v^, &1000) v[0] = v[0] % 100 + 1 write v[0], v[0], v.len, \" \"
                  v^ = [7, 8] write v[0] + v[1] + v.len, \" \"
@@ -392,18 +392,18 @@ fn references_en_registre() {
              }
              func main() { val v = [3] val r = 0 f(&mut v, &mut r) write \" \", r, v.len }", &["333101 441101 17 92 17 78274 34"]);
     // ou agrandi à travers une autre variable, `v` restant utilisable ensuite
-    accepte("require v.len == 1 func f(v: &mut vec int, w: &mut vec int) { write v[0], v.len, \" \" { val m = v push m, 6 push m, 7 } write v[0], v[1], v[2], v.len, \" \" val m = &mut v^ m^ = [8, 9] write v[0], v[1], v.len, \" \" v = w push v, 4 write v.len }
+    accepte("require v.len == 1 write func f(v: &mut vec int, w: &mut vec int) { write v[0], v.len, \" \" { val m = v push m, 6 push m, 7 } write v[0], v[1], v[2], v.len, \" \" val m = &mut v^ m^ = [8, 9] write v[0], v[1], v.len, \" \" v = w push v, 4 write v.len }
              func main() { val v = [5] val w = [1, 2] f(&mut v, &mut w) write w.len }", &["51 5673 892 33"]);
     // ce que montre un `&mut int` change pendant l'appel d'une autre fonction
     accepte("require r^ < 1000 ensure r^ == old r^ + 1 func plus(r: &mut int) { r^ = r^ + 1 }
-             require 0 <= r^ and r^ < 10 func f(r: &mut int, a: &mut bool) { val x = r^ plus(r) x = x + r^ plus(&mut r^) x = x + r^ r^ = r^ - x x = x + r^ + r^ a^ = not a^ if a^ { a^ = x < r^ } write x, r^, a^ }
+             require 0 <= r^ and r^ < 10 write func f(r: &mut int, a: &mut bool) { val x = r^ plus(r) x = x + r^ plus(&mut r^) x = x + r^ r^ = r^ - x x = x + r^ + r^ a^ = not a^ if a^ { a^ = x < r^ } write x, r^, a^ }
              func main() { val r = 4 val a = false f(&mut r, &mut a) write \" \", r, a }", &["-3-9false -9false"]);
     // `&x` d'une variable en registre, modifiée une fois l'emprunt fini, puis empruntée de nouveau
     accepte("func main() { val x = 1 val i = 0 keep 0 <= i and 0 <= x and x <= 10 * i + 1 while i < 3 { { val v = [&x] push v, &i write v[0]^ * 10 + v[1]^, \" \" } x = x + x % 7 + 1 i = i + 1 } write x }", &["10 31 72 8"]);
     // un texte agrandi, ou un `vec` agrandi dans un autre thread
-    accepte("func f(t: &mut text) { append t, \"abcdefgh\" if t.len > 7 { write t[0], t.len, \" \" } append t, \"0123456789\", \"0123456789\", \"0123456789\", \"0123456789\" if t.len > 9 { write t[0], t[9], t.len, \" \" } t^ = \"z\" if t.len > 0 { write t[0], t.len } } func main() { val t = \"\" f(&mut t) write t }", &["978 974948 1221z"]);
+    accepte("write func f(t: &mut text) { append t, \"abcdefgh\" if t.len > 7 { write t[0], t.len, \" \" } append t, \"0123456789\", \"0123456789\", \"0123456789\", \"0123456789\" if t.len > 9 { write t[0], t[9], t.len, \" \" } t^ = \"z\" if t.len > 0 { write t[0], t.len } } func main() { val t = \"\" f(&mut t) write t }", &["978 974948 1221z"]);
     accepte("require 0 <= n^ ensure v.len == old v.len + n^ func plein(v: &mut vec int, n: &int) { val i = 0 keep 0 <= i and i <= n^ and v.len == old v.len + i while i < n^ { push v, i + 5 i = i + 1 } }
-             require v.len == 1 and w.len == 1 func f(v: &mut vec int, w: &mut vec int) { write v[0], v.len, w[0], w.len, \" \" par { plein(v, &50) plein(&mut w^, &60) } write v[0], v[1], v[50], v.len, \" \", w[0], w[1], w[60], w.len }
+             require v.len == 1 and w.len == 1 write func f(v: &mut vec int, w: &mut vec int) { write v[0], v.len, w[0], w.len, \" \" par { plein(v, &50) plein(&mut w^, &60) } write v[0], v[1], v[50], v.len, \" \", w[0], w[1], w[60], w.len }
              func main() { val v = [1] val w = [2] f(&mut v, &mut w) }", &["1121 155451 256461"]);
     // plusieurs références vers la même variable, dans d'autres threads
     accepte("require 0 <= a^ and a^ < 9 and 0 <= b^ and b^ < 9 func f(a: &int, b: &int, r: &mut int) { r^ = a^ * 10 + b^ }
@@ -421,7 +421,7 @@ fn echanges() {
     ok(&format!("{v} swap v[i], v[i] swap i, i write i, v[1]"), &["12"]);
     ok(&format!("{v} swap v[(i + 1) * 3 / 2], v[(i * 9 + 1) % 3 + i / 5] write v[0], v[1], v[2], v[3]"), &["1302"]);
     ok(&format!("{v} val w = [[5, 6], [7]] swap w[v[2]][v[0]], v[i + 2] swap w[1], w[0] write w[1][1], v[3], w[0][0]"), &["367"]);
-    accepte("require v.len == 3 ensure v.len == 3 func f(v: &mut vec int, a: &mut int, b: &mut int) { swap a^, b^ swap a^, v[0] swap v[2], b^ write a^, b^, v[0], v[2] }
+    accepte("require v.len == 3 ensure v.len == 3 write func f(v: &mut vec int, a: &mut int, b: &mut int) { swap a^, b^ swap a^, v[0] swap v[2], b^ write a^, b^, v[0], v[2] }
              func main() { val v = [1, 2, 3] val a = 4 val b = 5 f(&mut v, &mut a, &mut b) write \" \", a, b, v[0], v[1], v[2] }", &["1354 13524"]);
     for n in [2, 3, 8, 9, 20] { // structures de toutes tailles
         let champs = |f: &dyn Fn(usize) -> String| (0..n).map(f).collect::<Vec<_>>().join(", ");
@@ -481,28 +481,28 @@ fn appel_final() { // une fonction qui finit en se rappelant reprend au début, 
     }
     // les nouveaux paramètres se calculent tous avant qu'un seul change
     accepte("require a^ >= 0 and b^ >= 0 down b^ func pgcd(a: &int, b: &int, r: &mut int) { if b^ == 0 { r^ = a^ ret } pgcd(b, &(a^ % b^), r) } func main() { val r = 0 pgcd(&1071, &462, &mut r) write r }", &["21"]);
-    accepte("require 0 <= n^ down n^ func p(v: &mut vec int, w: &mut vec int, n: &int) { push v, n^ push v, n^ * 0 + v.len if n^ > 0 { p(w, v, &(n^ - 1)) } else { write v.len, w.len } }
+    accepte("require 0 <= n^ down n^ write func p(v: &mut vec int, w: &mut vec int, n: &int) { push v, n^ push v, n^ * 0 + v.len if n^ > 0 { p(w, v, &(n^ - 1)) } else { write v.len, w.len } }
              func main() { val v = vec int val w = vec int p(&mut v, &mut w, &30) write \" \", v.len, w.len, 7 }", &["3230 32307"]);
     // l'adresse d'une variable d'ici ne doit pas désigner celle du tour suivant
-    accepte("require 0 <= n^ and n^ <= 9 down n^ func f(n: &int, r: &mut int) { val x = n^ * 10 r^ = 5 write x, \" \" if n^ > 0 { f(&(n^ - 1), &mut x) } } func main() { val r = 0 f(&3, &mut r) write r }", &["30 20 10 0 5"]);
-    accepte("require 0 <= n^ and n^ <= 9 down n^ func f(n: &int, p: &int) { val v = [p; 1] val x = n^ * 10 write v[0]^, x, \" \" { val z = n^ if z > 0 { g(&(z - 1), &x) } } }
-             require 0 <= n^ and n^ <= 9 down n^ func g(n: &int, p: &int) { val q = p val x = n^ * 10 val s = R(p) write q^, s.p^, x, \" \" if n^ > 0 { g(&(n^ - 1), &x) } } type R { p: &int } func main() { f(&3, &7) }", &["730 303020 202010 10100 "]);
-    accepte("require 0 <= n^ and n^ <= 9 down n^ func h(n: &int, b: &&int) { val x = n^ * 10 + 1 write b^^, \" \", x, \" \" if n^ > 6 { h(&(n^ - 1), &&x) } else if n^ > 0 { val c = &x h(&(n^ - 1), &c) } } func main() { h(&8, &&4) }",
+    accepte("require 0 <= n^ and n^ <= 9 down n^ write func f(n: &int, r: &mut int) { val x = n^ * 10 r^ = 5 write x, \" \" if n^ > 0 { f(&(n^ - 1), &mut x) } } func main() { val r = 0 f(&3, &mut r) write r }", &["30 20 10 0 5"]);
+    accepte("require 0 <= n^ and n^ <= 9 down n^ write func f(n: &int, p: &int) { val v = [p; 1] val x = n^ * 10 write v[0]^, x, \" \" { val z = n^ if z > 0 { g(&(z - 1), &x) } } }
+             require 0 <= n^ and n^ <= 9 down n^ write func g(n: &int, p: &int) { val q = p val x = n^ * 10 val s = R(p) write q^, s.p^, x, \" \" if n^ > 0 { g(&(n^ - 1), &x) } } type R { p: &int } func main() { f(&3, &7) }", &["730 303020 202010 10100 "]);
+    accepte("require 0 <= n^ and n^ <= 9 down n^ write func h(n: &int, b: &&int) { val x = n^ * 10 + 1 write b^^, \" \", x, \" \" if n^ > 6 { h(&(n^ - 1), &&x) } else if n^ > 0 { val c = &x h(&(n^ - 1), &c) } } func main() { h(&8, &&4) }",
         &["4 81 81 71 71 61 61 51 51 41 41 31 31 21 21 11 11 1 "]);
     // une référence reçue, puis remplacée par celle d'une variable d'ici
-    accepte("type R { p: &int } require 0 <= n^ and n^ <= 9 down n^ func f(n: &int, a: &int) { val s = R(a) val x = n^ * 10 write s.p^, \" \" x = x + 1 s = R(&x) if n^ > 0 { f(&(n^ - 1), s.p) } } func main() { f(&3, &7) }", &["7 31 21 11 "]);
+    accepte("type R { p: &int } require 0 <= n^ and n^ <= 9 down n^ write func f(n: &int, a: &int) { val s = R(a) val x = n^ * 10 write s.p^, \" \" x = x + 1 s = R(&x) if n^ > 0 { f(&(n^ - 1), s.p) } } func main() { f(&3, &7) }", &["7 31 21 11 "]);
     // il reste quelque chose à rendre, ou un `lock` à fermer
     accepte("require 0 <= n^ down n^ func f(n: &int, t: &mut text) { val a = clone t^ append t, n^ if n^ > 0 { val b = [clone a] f(&(n^ - 1), t) } } func main() { val t = \"\" f(&5, &mut t) write t }", &["543210"]);
     accepte("require 0 <= n^ down n^ func f(n: &int, m: &mutex int) { lock x = m { x^ = n^ } if n^ > 0 { f(&(n^ - 1), m) ret } } func main() { val m = mutex 9 f(&3, &m) lock x = m { write x^ } }", &["0"]);
     // la même fonction pour un autre type n'est pas la même fonction
-    accepte("require 0 <= n^ and n^ <= 3 down n^ func f[T](x: &T, y: &vec T, n: &int) { write n^, y.len if n^ == 3 { f(&true, &[true, false], &(n^ - 1)) } else if n^ > 0 { f(x, y, &(n^ - 1)) } } func main() { f(&\"a\", &[\"b\"], &3) }", &["31221202"]);
+    accepte("require 0 <= n^ and n^ <= 3 down n^ write func f[T](x: &T, y: &vec T, n: &int) { write n^, y.len if n^ == 3 { f(&true, &[true, false], &(n^ - 1)) } else if n^ > 0 { f(x, y, &(n^ - 1)) } } func main() { f(&\"a\", &[\"b\"], &3) }", &["31221202"]);
     accepte("type P { a: int, b: int, c: int } require 0 <= n^ and r.len > 1 and s.len > 1 down n^ func f[T, U](r: &mut vec T, s: &mut vec U, n: &int) { swap r[0], r[1] if n^ > 0 { f(s, r, &(n^ - 1)) } }
              func main() { val r = [P(1, 2, 3), P(4, 5, 6)] val s = [\"a\", \"b\"] f(&mut r, &mut s, &2) if r.len == 2 and s.len == 2 { write r[0].a, r[0].b, r[0].c, r[1].a, s[0], s[1] } }", &["1234ba"]);
     // l'adresse d'une variable d'ici, passée par une autre variable, par un paramètre qu'on a changé, ou rangée dans un argument
-    let g = |suite: &str| format!("require 0 <= n^ and n^ <= 9 down n^ func g(n: &int, p: &int) {{ val x = n^ * 10 val s = R(p) write s.p^, \" \" if n^ > 0 {{ {suite} }} }} type R {{ p: &int }} func main() {{ g(&3, &7) }}");
+    let g = |suite: &str| format!("require 0 <= n^ and n^ <= 9 down n^ write func g(n: &int, p: &int) {{ val x = n^ * 10 val s = R(p) write s.p^, \" \" if n^ > 0 {{ {suite} }} }} type R {{ p: &int }} func main() {{ g(&3, &7) }}");
     for s in ["val c = &x g(&(n^ - 1), c)", "p = &x g(&(n^ - 1), p)", "g(&(n^ - 1), &x)"] { accepte(&g(s), &["7 30 20 10 "]) }
-    accepte("require 0 <= n^ and n^ <= 9 down n^ func h(n: &int, b: &&int) { val x = n^ * 10 write b^^, \" \" if n^ > 0 { val c = &x h(&(n^ - 1), &c) } } func main() { h(&3, &&7) }", &["7 30 20 10 "]);
-    accepte("require 0 <= n^ and n^ <= 9 and v.len > 0 down n^ func f(n: &int, v: &vec int) { write v[0], v.len, \" \" if n^ > 0 { f(&(n^ - 1), &[n^ * 10, v.len]) } } func main() { f(&3, &[7]) }", &["71 302 202 102 "]);
+    accepte("require 0 <= n^ and n^ <= 9 down n^ write func h(n: &int, b: &&int) { val x = n^ * 10 write b^^, \" \" if n^ > 0 { val c = &x h(&(n^ - 1), &c) } } func main() { h(&3, &&7) }", &["7 30 20 10 "]);
+    accepte("require 0 <= n^ and n^ <= 9 and v.len > 0 down n^ write func f(n: &int, v: &vec int) { write v[0], v.len, \" \" if n^ > 0 { f(&(n^ - 1), &[n^ * 10, v.len]) } } func main() { f(&3, &[7]) }", &["71 302 202 102 "]);
     // ce qui a l'air d'un dernier appel sans l'être : dans une boucle, ou avant une suite
     accepte("require 0 <= n^ and n^ <= 9 down n^ func f(n: &int, r: &mut int) { r^ = r^ % 1000 + 1 val i = 0 keep 0 <= i while i < 2 { i = i + 1 if n^ > 0 { f(&(n^ - 1), r) } } } func main() { val r = 0 f(&5, &mut r) write r }", &["63"]);
     accepte("require 0 <= n^ and n^ <= 9 down n^ func f(n: &int, r: &mut int) { if n^ > 0 { f(&(n^ - 1), r) } r^ = r^ % 1000 * 2 + n^ } func main() { val r = 0 f(&5, &mut r) write r }", &["57"]);
@@ -648,26 +648,26 @@ fn registre_d_un_argument_temporaire() { // `m` ne sert plus après l'appel, mai
 }
 #[test]
 fn arguments_des_appels() { // calculer un argument ne doit pas abîmer les précédents
-    accepte("func f(a: &int, b: &int, c: &int, d: &int, e: &int) { write a^, \" \", b^, \" \", c^, \" \", d^, \" \", e^, \"/\" } func main() { val v = [1, 2, 3] val x = 5 val y = 7
+    accepte("write func f(a: &int, b: &int, c: &int, d: &int, e: &int) { write a^, \" \", b^, \" \", c^, \" \", d^, \" \", e^, \"/\" } func main() { val v = [1, 2, 3] val x = 5 val y = 7
         f(&(x * y - (y - x) * (x + 1)), &(v[x - 4] * (y - v[x - 3]) - x), &v[v[0]], &(x / 2 - y % 4 * v[2]), &(y - (x - (y - (x - 1)))))
         f(&v.len, &x, &(x + y), &v[y - 6], &0) f(&y, &x, &y, &x, &y) }", &["23 3 2 -7 5/3 5 12 2 0/7 5 7 5 7/"]);
     // un argument qui appelle une aide : comparer des textes, prendre de la mémoire
-    accepte("func f(a: &int, b: &bool, v: &vec int, t: &text, d: &int) { write a^, b^, v.len, t, d^ } func main() { val s = \"x\" val n = 4 val w = [1, 2, 3] f(&(n + 1), &(s == \"x\"), &[n, n, n], &clone s, &(n * 2)) f(&n, &(s != \"x\" or n * n == 16), &w, &\"yz\", &(w[1] + n)) }", &["5true3x8", "4true3yz6"]);
+    accepte("write func f(a: &int, b: &bool, v: &vec int, t: &text, d: &int) { write a^, b^, v.len, t, d^ } func main() { val s = \"x\" val n = 4 val w = [1, 2, 3] f(&(n + 1), &(s == \"x\"), &[n, n, n], &clone s, &(n * 2)) f(&n, &(s != \"x\" or n * n == 16), &w, &\"yz\", &(w[1] + n)) }", &["5true3x8", "4true3yz6"]);
     accepte("ensure v.len == old v.len + 1 func f(n: &int, r: &mut int, v: &mut vec int) { push v, n^ r^ = v[0] } func main() { val v = vec int val r = 0 f(&1, &mut r, &mut v) f(&(r % 9 + 1), &mut r, &mut v) f(&(v[1] % 9), &mut r, &mut v) write r, v[0], v[1], v[2] }", &["1122"]);
     // une adresse vers un paramètre passé en registre
-    accepte("type R { p: &int } func g(q: &&int, n: &int) { write q^^, n^ } func f(a: &int, b: &int) { val s = R(a) val v = [b, a] write s.p^, v[0]^, v[1]^ g(&a, b) g(&&(a^ % 9 + 1), &(b^ % 9 + 1)) } func main() { val x = 3 f(&x, &4) f(&5, &x) }", &["3433445", "5355364"]);
+    accepte("type R { p: &int } write func g(q: &&int, n: &int) { write q^^, n^ } write func f(a: &int, b: &int) { val s = R(a) val v = [b, a] write s.p^, v[0]^, v[1]^ g(&a, b) g(&&(a^ % 9 + 1), &(b^ % 9 + 1)) } func main() { val x = 3 f(&x, &4) f(&5, &x) }", &["3433445", "5355364"]);
 }
 #[test]
 fn resultat_garde_jusqu_a_la_fin() { // le dernier état d'un `&mut int` sort par tous les chemins
     accepte("func f(n: &int, r: &mut int) { r^ = 1 if n^ == 1 { ret } r^ = 2 if n^ == 2 { val t = \"a\" append t, n^ r^ = t.len + 1 ret } val i = 0 keep 0 <= i while i < 9 { i = i + 1 if i == n^ { r^ = i * 10 ret } } if n^ > 20 { r^ = 5 } else { val v = [r^, 4] r^ = v[1] } }
         func main() { val n = 0 keep 0 <= n while n < 24 { val r = 9 f(&n, &mut r) write r, \" \" n = n + 3 if n == 3 { n = 1 } else if n == 4 { n = 2 } } }", &["4 1 3 50 80 4 4 4 4 5 "]);
     // des variables qui vivent après le dernier usage de `r` ne prennent pas son registre
-    accepte("func f(r: &mut int, n: &int) { r^ = r^ % 7 + n^ % 5 + r^ % 3 val s = 0 val i = 0 keep 0 <= i and i <= 4 and 0 <= s and s <= 9 * i while i < 4 { val a = i + 1 val b = a + i val c = b - a s = s + (a + b + c) % 9 i = i + 1 } write s, \" \" }
+    accepte("write func f(r: &mut int, n: &int) { r^ = r^ % 7 + n^ % 5 + r^ % 3 val s = 0 val i = 0 keep 0 <= i and i <= 4 and 0 <= s and s <= 9 * i while i < 4 { val a = i + 1 val b = a + i val c = b - a s = s + (a + b + c) % 9 i = i + 1 } write s, \" \" }
         func main() { val r = 20 f(&mut r, &4) write r, \" \" f(&mut r, &4) write r }", &["14 12 14 9"]);
     // la dernière instruction relit `r`, dont le registre d'arrivée a servi à autre chose entre-temps
-    accepte("func f(n: &int, r: &mut int) { write n^, \" \" r^ = r^ % 7 + n^ % 5 } func main() { val r = 20 f(&3, &mut r) f(&4, &mut r) write r }", &["3 4 6"]);
+    accepte("write func f(n: &int, r: &mut int) { write n^, \" \" r^ = r^ % 7 + n^ % 5 } func main() { val r = 20 f(&3, &mut r) f(&4, &mut r) write r }", &["3 4 6"]);
     // un `r` prêté garde son adresse ; le registre qui double ce qu'il montre suit ce que rend un appel
-    accepte("func g(r: &mut int, n: &int) { if n^ > 0 { r^ = n^ % 50 * 2 } } func f(r: &mut int, n: &int) { val s = r^ % 9 { val z = [&r^] s = s + z[0]^ % 9 + r^ % 9 } g(r, n) s = s % 90 + r^ % 100 g(&mut r^, &(s % 40 + 1)) write s, \" \", r^, \" \", r^ % 7, \" \" }
+    accepte("func g(r: &mut int, n: &int) { if n^ > 0 { r^ = n^ % 50 * 2 } } write func f(r: &mut int, n: &int) { val s = r^ % 9 { val z = [&r^] s = s + z[0]^ % 9 + r^ % 9 } g(r, n) s = s % 90 + r^ % 100 g(&mut r^, &(s % 40 + 1)) write s, \" \", r^, \" \", r^ % 7, \" \" }
         func main() { val r = 4 f(&mut r, &10) write r }", &["32 66 3 66"]);
     // l'appel final rend le `r` de cette fonction-ci, pas celui qu'il a rempli
     accepte("require 0 <= n^ and n^ <= 9 down n^ func f(n: &int, r: &mut int) { val a = 0 r^ = n^ if n^ > 0 { f(&(n^ - 1), &mut a) } } func main() { val r = 7 f(&5, &mut r) write r }", &["5"]);
@@ -681,7 +681,7 @@ fn resultat_garde_jusqu_a_la_fin() { // le dernier état d'un `&mut int` sort pa
 fn sans_registre_possible() { // ces `&mut int` ne se contentent pas d'être lus et écrits : leur adresse sert
     accepte("func f(r: &mut int) { val m = r m^ = 5 } func main() { val r = 1 f(&mut r) write r }", &["5"]);
     accepte("func f(r: &mut int) { val m = &mut r^ m^ = 5 m^ = m^ + 1 } func main() { val r = 1 f(&mut r) write r }", &["6"]);
-    accepte("func f(r: &mut int) { r^ = 3 val v = [&r^] write v[0]^, r^ } func main() { val r = 1 f(&mut r) write r }", &["333"]);
+    accepte("write func f(r: &mut int) { r^ = 3 val v = [&r^] write v[0]^, r^ } func main() { val r = 1 f(&mut r) write r }", &["333"]);
     accepte("func g[T](a: &mut T, b: &mut T) { swap a^, b^ } func f(a: &mut int, b: &mut int) { a^ = 3 g(a, b) b^ = b^ % 10 + 1 } func main() { val a = 1 val b = 2 f(&mut a, &mut b) write a, b g(&mut a, &mut b) write a, b }", &["2442"]);
     accepte("func f(r: &mut int, n: &int) { r^ = n^ % 9 + 1 } func main() { val a = 0 val b = 0 par { f(&mut a, &3) f(&mut b, &4) } write a, b f(&mut a, &(b % 9 + 1)) write a }", &["457"]);
 }

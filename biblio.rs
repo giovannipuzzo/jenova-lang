@@ -23,41 +23,43 @@ fn using_appel_et_contrat() {
     refuse(&[("p.jnv", "func main() { val r = 0 inverse(&5, &mut r) }"), ("inv.jnv", INV)], "fonction inconnue `inverse`");
     // génériques, types et valeurs passent aussi d'un fichier à l'autre
     accepte(&[("p.jnv", "using g func main() { val a = Paire(1, \"x\") val b = Paire(2, \"y\") echange(&mut a, &mut b) montre(&a) }"),
-              ("g.jnv", "type Paire { n: int, t: text } ensure x^ == old y^ and y^ == old x^ func echange[T](x: &mut T, y: &mut T) { swap x^, y^ } func montre(p: &Paire) { write p.n, p.t }")], "2y");
+              ("g.jnv", "type Paire { n: int, t: text } ensure x^ == old y^ and y^ == old x^ func echange[T](x: &mut T, y: &mut T) { swap x^, y^ } write func montre(p: &Paire) { write p.n, p.t }")], "2y");
 }
 
 #[test]
 fn using_tout_est_prouve() {
     // une bibliothèque n'est jamais crue sur parole, même si rien ne l'appelle ; l'erreur dit dans quel fichier
-    refuse(&[("p.jnv", "using b func main() { }"), ("b.jnv", "# b\n\nfunc f(a: &int) {\n  write 1 / a^ }")], "dans b.jnv, ligne 4, colonne 11 : preuve impossible : diviseur");
+    refuse(&[("p.jnv", "using b func main() { }"), ("b.jnv", "# b\n\nwrite func f(a: &int) {\n  write 1 / a^ }")], "dans b.jnv, ligne 4, colonne 11 : preuve impossible : diviseur");
     refuse(&[("p.jnv", "using x.b func main() { }"), ("x/b.jnv", "ensure a^ > 0 func f(a: &int) { }")], "dans x/b.jnv, ligne 1, ");
     refuse(&[("p.jnv", "using b func main() { }"), ("b.jnv", "require a^ > 0 and a^ < 0 func f(a: &int) { }")], "dans b.jnv, ligne 1, colonne 9 : contrat impossible");
     refuse(&[("p.jnv", "using b func main() { }"), ("b.jnv", "func f() { 1 + }")], "dans b.jnv, ligne 1, colonne 12 : nom attendu");
     refuse(&[("p.jnv", "using b func main() { }"), ("b.jnv", "\ntype A { a: A }")], "dans b.jnv, ligne 2, ");
     refuse(&[("p.jnv", "using b func main() { f() }"), ("b.jnv", "func f() { g() } func g() { f() }")], "s'appelle en rond");
+    refuse(&[("p.jnv", "using b func main() { }"), ("b.jnv", "\nfunc f() { write 1 }")], "dans b.jnv, ligne 2, colonne 12 : `f` affiche du texte sans l'annoncer");
+    refuse(&[("p.jnv", "using b func g() { f() } func main() { }"), ("b.jnv", "write func f() { write 1 }")], "ligne 1, colonne 20 : `g` affiche du texte en appelant `f`");
     // ce qui suit un octet nul n'est pas ignoré
-    refuse(&[("p.jnv", "using b func main() { }"), ("b.jnv", "func f() { }\0 func g(a: &int) { write 1 / a^ }")], "dans b.jnv, ligne 1, colonne 13 : `func` attendu");
+    refuse(&[("p.jnv", "using b func main() { }"), ("b.jnv", "func f() { }\0 write func g(a: &int) { write 1 / a^ }")], "dans b.jnv, ligne 1, colonne 13 : `func` attendu");
     refuse(&[("p.jnv", "using b\0 func main() { }"), ("b.jnv", "func main() { }")], "`func` attendu");
 }
 
 #[test]
 fn using_noms() {
-    let b = "func aide() { write \"b\" } func f() { aide() }";
+    let b = "write func aide() { write \"b\" } write func f() { aide() }";
     // chacun ses noms : l'aide de la bibliothèque ne gêne pas celle du programme, et réciproquement
-    accepte(&[("p.jnv", "using b func aide() { write \"p\" } func main() { aide() f() }"), ("b.jnv", b)], "pb");
-    accepte(&[("p.jnv", "using b type T { a: int } func main() { val t = T(1) write t.a g() }"), ("b.jnv", "type T { x: text } func g() { val t = T(\"b\") write t.x }")], "1b");
+    accepte(&[("p.jnv", "using b write func aide() { write \"p\" } func main() { aide() f() }"), ("b.jnv", b)], "pb");
+    accepte(&[("p.jnv", "using b type T { a: int } func main() { val t = T(1) write t.a g() }"), ("b.jnv", "type T { x: text } write func g() { val t = T(\"b\") write t.x }")], "1b");
     // deux bibliothèques peuvent avoir un nom en commun, tant que personne ne s'en sert
-    let c = "func aide() { write \"c\" } func h() { aide() }";
+    let c = "write func aide() { write \"c\" } write func h() { aide() }";
     accepte(&[("p.jnv", "using b using c func main() { f() h() }"), ("b.jnv", b), ("c.jnv", c)], "bc");
     refuse(&[("p.jnv", "using b using c func main() { aide() }"), ("b.jnv", b), ("c.jnv", c)], "`aide` existe dans `b.jnv` et dans `c.jnv`");
     refuse(&[("p.jnv", "using b using c func f(t: &T) { } func main() { }"), ("b.jnv", "type T { }"), ("c.jnv", "type T { }")], "`T` existe dans `b.jnv` et dans `c.jnv`");
     // seuls les noms des bibliothèques citées sont visibles, pas ceux qu'elles utilisent elles-mêmes
-    accepte(&[("p.jnv", "using d func main() { k() }"), ("d.jnv", "using b func k() { f() }"), ("b.jnv", b)], "b");
-    refuse(&[("p.jnv", "using d func main() { f() }"), ("d.jnv", "using b func k() { f() }"), ("b.jnv", b)], "fonction inconnue `f`");
+    accepte(&[("p.jnv", "using d func main() { k() }"), ("d.jnv", "using b write func k() { f() }"), ("b.jnv", b)], "b");
+    refuse(&[("p.jnv", "using d func main() { f() }"), ("d.jnv", "using b write func k() { f() }"), ("b.jnv", b)], "fonction inconnue `f`");
     // deux types du même nom restent deux types
     refuse(&[("p.jnv", "using b type T { x: int } func main() { val t = T(1) g(&t) }"), ("b.jnv", "type T { x: int } func g(t: &T) { }")], "argument de mauvais type");
     // le `main` d'une bibliothèque ne lance rien
-    accepte(&[("p.jnv", "using b func main() { f() }"), ("b.jnv", "func f() { write 1 } func main() { write 2 }")], "1");
+    accepte(&[("p.jnv", "using b func main() { f() }"), ("b.jnv", "write func f() { write 1 } func main() { write 2 }")], "1");
     refuse(&[("p.jnv", "using b func f() { }"), ("b.jnv", "func main() { write 2 }")], "il manque `func main()`");
 }
 
@@ -73,16 +75,16 @@ fn using_chargement() {
     refuse(&[("p.jnv", "func main() { val using = 1 }")], "nom attendu");
     // un fichier vide, un fichier cité deux fois, des fichiers qui se citent en rond, un fichier qui se cite lui-même
     accepte(&[("p.jnv", "using b using b func main() { write 1 }"), ("b.jnv", "")], "1");
-    accepte(&[("p.jnv", "using b using b func main() { f() }"), ("b.jnv", "func f() { write 1 }")], "1");
-    accepte(&[("p.jnv", "using b func main() { f() } func g() { write 2 }"), ("b.jnv", "using p func f() { write 1 g() }")], "12");
-    accepte(&[("p.jnv", "using p func main() { f() } func f() { write 1 }")], "1");
+    accepte(&[("p.jnv", "using b using b func main() { f() }"), ("b.jnv", "write func f() { write 1 }")], "1");
+    accepte(&[("p.jnv", "using b func main() { f() } write func g() { write 2 }"), ("b.jnv", "using p write func f() { write 1 g() }")], "12");
+    accepte(&[("p.jnv", "using p func main() { f() } write func f() { write 1 }")], "1");
     // le même fichier atteint par deux chemins n'est chargé qu'une fois : ses types restent les mêmes
-    accepte(&[("p.jnv", "using a using b func main() { val t = T(3) f(&t) }"), ("a.jnv", "type T { x: int }"), ("b.jnv", "using a func f(t: &T) { write t.x }")], "3");
+    accepte(&[("p.jnv", "using a using b func main() { val t = T(3) f(&t) }"), ("a.jnv", "type T { x: int }"), ("b.jnv", "using a write func f(t: &T) { write t.x }")], "3");
     // une bibliothèque cherche les siennes dans son propre dossier d'abord
-    accepte(&[("p.jnv", "using x.b func main() { f() }"), ("x/b.jnv", "using c func f() { g() }"), ("x/c.jnv", "func g() { write 1 }"), ("c.jnv", "func g() { write 2 }")], "1");
+    accepte(&[("p.jnv", "using x.b func main() { f() }"), ("x/b.jnv", "using c write func f() { g() }"), ("x/c.jnv", "write func g() { write 1 }"), ("c.jnv", "write func g() { write 2 }")], "1");
     // des limites de fichiers à tous les décalages des blocs de 64 octets du lexer
     for n in 0..130 {
-        let (b, c) = (format!("{}func f() {{ write {n} }}", " ".repeat(n)), format!("func g() {{ write 7 }}{}", "#".repeat(n)));
+        let (b, c) = (format!("{}write func f() {{ write {n} }}", " ".repeat(n)), format!("write func g() {{ write 7 }}{}", "#".repeat(n)));
         accepte(&[("p.jnv", &format!("using c using b func main() {{ f() g() }} #{}", "=".repeat(n))), ("b.jnv", &b), ("c.jnv", &c)], &format!("{n}7"));
     }
 }
@@ -92,7 +94,7 @@ fn using_vrais_fichiers() {
     let d = std::env::temp_dir().join(format!("jenova_using_{}", std::process::id()));
     std::fs::create_dir_all(d.join("é/x")).unwrap();
     let ecrit = |n: &str, t: &[u8]| std::fs::write(d.join(n), t).unwrap();
-    ecrit("p.jnv", b""); ecrit("é/b.jnv", "using x.c func f() { g() }".as_bytes()); ecrit("é/x/c.jnv", b"using d func g() { h() }"); ecrit("é/x/d.jnv", b"func h() { write 5 }"); ecrit("binaire.jnv", &[0xFF, 0xFE]);
+    ecrit("p.jnv", b""); ecrit("é/b.jnv", "using x.c write func f() { g() }".as_bytes()); ecrit("é/x/c.jnv", b"using d write func g() { h() }"); ecrit("é/x/d.jnv", b"write func h() { write 5 }"); ecrit("binaire.jnv", &[0xFF, 0xFE]);
     let va = |src: &str| lancer_avec(&d.join("p.jnv").canonicalize().unwrap(), src, &[Mode::Temoin, Mode::Machine], false, &sur_disque).map(|b| String::from_utf8(b.sortie).unwrap());
     let r = [va("using é.b func main() { f() }"), va("using é.rien func main() { }"), va("using binaire func main() { }"), va("using é func main() { }")];
     std::fs::remove_dir_all(&d).unwrap();
@@ -111,7 +113,7 @@ const SORTING: &str = include_str!("biblio/sorting.jnv");
 fn liste(v: &[i64]) -> String { v.iter().map(|x| if *x == i64::MIN { "minint".into() } else { x.to_string() }).collect::<Vec<_>>().join(", ") }
 
 fn petites_listes(tri: &str) { // toutes les listes de 0 à 6 valeurs, à l'ordre près : ce sont les cas de l'insertion
-    let mut src = format!("using biblio.sorting func essai(v: &mut vec int) {{ {tri}(v) val i = 0 keep 0 <= i while i < v.len {{ write v[i], \" \" i = i + 1 }} write \"\\n\" }} func main() {{ val v = vec int essai(&mut v)\n");
+    let mut src = format!("using biblio.sorting write func essai(v: &mut vec int) {{ {tri}(v) val i = 0 keep 0 <= i while i < v.len {{ write v[i], \" \" i = i + 1 }} write \"\\n\" }} func main() {{ val v = vec int essai(&mut v)\n");
     let mut attendu = "\n".to_string();
     for n in 1..=6u32 {
         for k in 0..(n as i64).pow(n) {
@@ -144,7 +146,7 @@ fn formes() -> Vec<Vec<i64>> { // toutes les formes de listes, autour des seuils
     listes
 }
 fn comme_rust(tete: &str, appel: &str, biblio: &[(&str, &str)]) { // `appel` trie v ; le résultat est comparé à celui de Rust
-    let mut src = format!("{tete} func essai(v: &mut vec int) {{ {appel} val i = 0 keep 0 <= i while i < v.len {{ write v[i], \" \" i = i + 1 }} write \"\\n\" }} func main() {{\n");
+    let mut src = format!("{tete} write func essai(v: &mut vec int) {{ {appel} val i = 0 keep 0 <= i while i < v.len {{ write v[i], \" \" i = i + 1 }} write \"\\n\" }} func main() {{\n");
     let mut attendu = String::new();
     for mut v in formes() { src += &format!("essai(&mut [{}])\n", liste(&v)); v.sort(); attendu += &v.iter().map(|x| format!("{x} ")).collect::<String>(); attendu.push('\n') }
     src.push('}');

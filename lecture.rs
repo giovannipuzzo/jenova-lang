@@ -219,7 +219,7 @@ mots_reserves! { USING "using" FUNC "func" TYPE "type" REQUIRE "require" ENSURE 
     RET "ret" WRITE "write" PUSH "push" POP "pop" APPEND "append" SWAP "swap" LOCK "lock" PAR "par" TRUE "true" FALSE "false" AND "and" OR "or" NOT "not"
     BOX "box" RC "rc" ARC "arc" CELL "cell" REFCELL "refcell" MUTEX "mutex" MUT "mut" CLONE "clone" OLD "old" INT "int" BOOL "bool" TEXT "text" VEC "vec" LEN "len"
     MAXINT "maxint" MININT "minint" }
-fn preuve(c: u64) -> bool { matches!(c, REQUIRE | ENSURE | DOWN) } // ce qui peut précéder `func`
+fn preuve(c: u64) -> bool { matches!(c, REQUIRE | ENSURE | DOWN | WRITE) } // ce qui peut précéder `func`
 
 pub struct Lexer<'a> { src: &'a str, s: &'a [u8], i: usize, fin: usize, a: usize, cle: u64, bloc: usize, reste: u64, mots: u64, doubles: u64, a_part: u64 } // reste : débuts de mots pas encore lus dans le bloc
 impl<'a> Lexer<'a> {
@@ -332,7 +332,7 @@ pub enum Pas { Deref(K), Champ(u32), Case(Id), Octet(Id) } // un pas vers l'int�
 pub struct Arbre<'a> {
     pub n: Vec<N>, pub pos: Vec<Pos>, pub t: Vec<T>, pub listes: Vec<Id>, pub pas: Vec<Pas>, pub textes: Vec<String>, pub versions: Vec<Vec<T>>,
     pub noms: Vec<&'a str>, pub tv: Vec<T>, pub dernier: Vec<Pos>, // par variable : nom, type, dernière mention
-    pub params: usize, pub req: L, pub ens: L, pub down: Id, pub racine: Id, pub appels: Vec<u32>, pub verrou: bool, pub vieux: bool,
+    pub params: usize, pub req: L, pub ens: L, pub down: Id, pub affiche: Pos, pub racine: Id, pub appels: Vec<u32>, pub verrou: bool, pub vieux: bool,
 }
 impl Arbre<'_> {
     pub fn liste(&self, l: L) -> &[Id] { &self.listes[l.0 as usize..l.1 as usize] }
@@ -362,7 +362,7 @@ pub fn sommaire<'a>(src: &'a str, fichiers: &'a [Fichier]) -> Res<Prog<'a>> { //
         loop {
             let clauses = preuve(l.cle).then_some(l.a);
             if clauses.is_some() { // ni accolade ni `func` dans un contrat : sa fonction est au premier `func` qui suit
-                while !matches!(l.cle, FUNC | TYPE | USING) && !matches!(l.s[l.a], b'{' | b'}' | 0) { l.avance() }
+                while !matches!(l.cle, FUNC | TYPE | USING) && !matches!(l.s[l.a], b'{' | b'}' | 0) { let seul = l.cle == WRITE; l.avance(); if seul && l.cle != FUNC && !preuve(l.cle) { l.manque("func")? } }
                 if l.cle != FUNC { l.manque("func")? }
             }
             let f = l.cle == FUNC;
@@ -456,7 +456,7 @@ pub fn contrat<'a>(g: &Prog<'a>, k: usize) -> Res<(Vec<&'a str>, Arbre<'a>)> { /
         loop {
             match p.cle {
                 REQUIRE => req.push(p.clause(Mode::Require, &Ty::Bool)?), ENSURE => ens.push(p.clause(Mode::Ensure, &Ty::Bool)?),
-                DOWN if p.x.down == 0 => p.x.down = p.clause(Mode::Require, &Ty::Int)?, FUNC => break, _ => p.manque("func")?,
+                DOWN if p.x.down == 0 => p.x.down = p.clause(Mode::Require, &Ty::Int)?, WRITE if p.x.affiche == 0 => { p.x.affiche = p.ici(); p.avance() } FUNC => break, _ => p.manque("func")?,
             }
         }
     }
@@ -469,6 +469,17 @@ pub fn corps<'a>(g: &Prog<'a>, k: usize) -> Res<Arbre<'a>> { // 4. le corps de l
     p.generiques = s.generiques.clone();
     for i in 0..c.params { p.declare(c.noms[i], c.tv[i]); }
     p.x.params = c.params; p.x.racine = p.bloc()?;
+    // `write` avant `func` dit vrai, dans les deux sens. Le contrat de chaque fonction appelée suffit à le savoir ; `main` n'annonce rien.
+    let libre = |k: usize| g.sigs[k].nom == "main";
+    let premier = p.x.n.iter().zip(&p.x.pos).filter(|(n, _)| match **n { N::Write(_) => true, N::Call(v, ..) => v as usize != k && (g.contrats[v as usize].affiche != 0 || libre(v as usize)), _ => false }).min_by_key(|x| *x.1);
+    match premier {
+        Some((n, &q)) if c.affiche == 0 && !libre(k) => {
+            let par = if let N::Call(v, ..) = *n { format!(" en appelant `{}`,", g.sigs[v as usize].nom) } else { String::new() };
+            return err(q, format!("`{}` affiche du texte{par} sans l'annoncer : écrire `write` avant `func`", s.nom));
+        }
+        None if c.affiche != 0 => return err(c.affiche, format!("`write` en trop : `{}` n'affiche rien", s.nom)),
+        _ => {}
+    }
     Ok(p.x)
 }
 pub fn graphe(g: &mut Prog) { // qui appelle qui, une fois tous les corps lus

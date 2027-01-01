@@ -272,6 +272,7 @@ func grand_raccourcit(z: &mut vec int) {
 
 # Technique : la case la plus haute s'écrit telle quelle, et les autres toujours avec leurs neuf chiffres, zéros compris.
 require v.len > 0 and all k in 0..v.len: 0 <= v[k] and v[k] < 1000000000
+write
 func ecrit_grand(v: &vec int) {
   val i = v.len - 1
   write v[i]

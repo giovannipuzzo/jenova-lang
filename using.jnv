@@ -7,6 +7,7 @@ func main() {
 }
 
 require v.len == 3
+write
 func bilan(v: &mut vec int) {
   timsorted(v)
   # `timsorted` promet une liste triée, de même longueur. Si la première note dépasse 0, la dernière aussi :
