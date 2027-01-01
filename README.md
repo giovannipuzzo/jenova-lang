@@ -100,24 +100,24 @@ Java met 26 % de temps de plus que Jénova. Lui aussi vérifie les indices penda
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/tri_fourni-sombre.svg">
-  <img alt="Tri fourni, 5 millions de nombres : Rust sort_unstable 55,6 ms, Jénova biblio.notimesorted 89,3 ms, Kova sort 141,1 ms, Java Arrays.sort 289,9 ms, C++ std::sort 294,6 ms, Jénova biblio.timsorted 314,8 ms, C qsort 436,2 ms, Python list.sort 1 083,4 ms" src="images/tri_fourni-clair.svg">
+  <img alt="Tri fourni, 5 millions de nombres : Rust sort_unstable 55,6 ms, Jénova notimesorted 89,3 ms, Kova sort 141,1 ms, Java Arrays.sort 289,9 ms, C++ std::sort 294,6 ms, Jénova timsorted 314,8 ms, C qsort 436,2 ms, Python list.sort 1 083,4 ms" src="images/tri_fourni-clair.svg">
 </picture>
 
-Jénova a deux tris, écrits en Jénova dans [ses bibliothèques](#les-deux-tris-de-jénova). Sur des nombres au hasard, `notimesorted` est 1,6 fois plus rapide que le tri de Kova et 3,2 fois plus que celui de Java, mais celui de Rust le bat de 1,6 fois. `timsorted` arrive juste derrière C++.
+Jénova a deux tris, écrits en Jénova dans [une de ses bibliothèques](#les-deux-tris-de-jénova). Sur des nombres au hasard, `notimesorted` est 1,6 fois plus rapide que le tri de Kova et 3,2 fois plus que celui de Java, mais celui de Rust le bat de 1,6 fois. `timsorted` arrive juste derrière C++.
 
-Le graphique ne compte pas la preuve de la bibliothèque, refaite à chaque lancement : environ 0,2 s. En la comptant, `notimesorted` serait au niveau de Java et de C++, et `timsorted` passerait derrière C.
+Le graphique ne compte pas la preuve de la bibliothèque, refaite à chaque lancement : environ 0,2 s sur tous les cœurs, 0,37 s sur un seul. En comptant 0,2 s, `notimesorted` serait au niveau de Java et de C++, et `timsorted` passerait derrière C.
 
 ### Les deux tris de Jénova
 
-La vitesse d'un tri dépend beaucoup de l'ordre de départ, et ces deux-là se complètent.
+La vitesse d'un tri dépend beaucoup de l'ordre de départ, et ces deux-là se complètent. Ils sont dans le même fichier, [`biblio/sorting.jnv`](biblio/sorting.jnv).
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/formes-sombre.svg">
   <img alt="Les deux tris de Jénova. Dans l'ordre : Jénova notimesorted, Jénova timsorted, Rust sort_unstable, Rust sort. au hasard : 90,9, 314,6, 54,3, 91,6 ms ; presque triée : 76,5, 46,9, 54,0, 117,3 ms ; 10 listes triées bout à bout : 55,5, 18,1, 52,1, 39,9 ms ; déjà triée : 69,1, 2,3, 1,7, 2,0 ms ; triée à l'envers : 70,5, 4,0, 3,1, 3,4 ms" src="images/formes-clair.svg">
 </picture>
 
-- **[`notimesorted`](biblio/notimesorted.jnv)** est un quicksort pour les listes en désordre. Il déplace chaque nombre sans se demander s'il le faut : le processeur n'a rien à deviner, donc jamais à recommencer.
-- **[`timsorted`](biblio/timsorted.jnv)** est un tri fusion inspiré de [timsort](https://fr.wikipedia.org/wiki/Timsort). Il repère les parties déjà triées et les fusionne. C'est le plus rapide des quatre sur une liste presque triée ou faite de plusieurs listes triées, et le plus lent au hasard.
+- **`notimesorted`** est un quicksort pour les listes en désordre. Il déplace chaque nombre sans se demander s'il le faut : le processeur n'a rien à deviner, donc jamais à recommencer.
+- **`timsorted`** est un tri fusion inspiré de [timsort](https://fr.wikipedia.org/wiki/Timsort). Il repère les parties déjà triées et les fusionne. C'est le plus rapide des quatre sur une liste presque triée ou faite de plusieurs listes triées, et le plus lent au hasard.
 
 « Presque triée » veut dire ici qu'un nombre sur mille n'est pas à sa place. Ces temps sont ceux de l'exécution seule.
 
@@ -188,7 +188,7 @@ Sur GitHub, qui ne connaît pas Jénova, les fichiers `.jnv` empruntent les coul
 | parler de la valeur à l'entrée | `old v.len` |
 | sortir d'une fonction | `ret`, sans valeur : le résultat passe par un `&mut` |
 | modifier un tableau ou un texte | `push`, `pop`, `swap`, `append` |
-| se servir d'une bibliothèque | `using biblio.timsorted`, en tête du fichier |
+| se servir d'une bibliothèque | `using biblio.sorting`, en tête du fichier |
 | lancer des threads et les attendre | `par { f(&a) g(&b) }` |
 | ouvrir une donnée partagée | `lock x = m { … }` |
 
@@ -208,7 +208,7 @@ La grammaire complète est en tête de [`jenova.rs`](jenova.rs).
 Une bibliothèque est un simple fichier `.jnv`. `using` donne accès à ses fonctions et à ses types :
 
 ```nim
-using biblio.timsorted
+using biblio.sorting
 
 func main() {
   val notes = [15, 9, 12]
@@ -218,24 +218,23 @@ func main() {
 func bilan(v: &mut vec int)
   require v.len == 3
 {
-  trie(v)
+  timsorted(v)
   if v[0] > 0 { write 1000 / v[2], "\n" }
 }
 ```
 
-La division est acceptée parce que `trie` promet une liste triée : si la première note dépasse 0, la dernière aussi, quelle que soit la liste reçue. Sans l'appel à `trie`, le programme est refusé.
+La division est acceptée parce que `timsorted` promet une liste triée : si la première note dépasse 0, la dernière aussi, quelle que soit la liste reçue. Sans l'appel à `timsorted`, le programme est refusé.
 
-- **Où Jénova cherche :** `using biblio.timsorted` désigne `biblio/timsorted.jnv`, d'abord à côté du fichier qui l'utilise, puis à côté de `jenova.exe`.
+- **Où Jénova cherche :** `using biblio.sorting` désigne `biblio/sorting.jnv`, d'abord à côté du fichier qui l'utilise, puis à côté de `jenova.exe`.
 - **Aucune confiance aveugle :** la bibliothèque est prouvée à chaque lancement, comme le reste du programme.
 - **Des noms séparés :** deux fichiers peuvent avoir chacun leur fonction `f`. Un programme voit les noms des bibliothèques qu'il cite lui-même, pas ceux des bibliothèques qu'elles citent. Si deux d'entre elles offrent le même nom, l'appel est refusé.
 
-### Trier : `biblio.notimesorted` et `biblio.timsorted`
+### Trier : `biblio.sorting`
 
-Les deux trient un `vec int` :
+Elle contient deux tris, chacun pour un `vec int` :
 
-| | `biblio.notimesorted` | `biblio.timsorted` |
+| | `notimesorted(&mut v)` | `timsorted(&mut v)` |
 |---|---|---|
-| Emploi | `trie_sans_saut(&mut v)` | `trie(&mut v)` |
 | À choisir pour | une liste en désordre | une liste déjà en partie triée |
 | Mémoire de travail | aucune | la moitié de la liste, plus une petite pile ; rien jusqu'à 20 éléments, ni si la liste est déjà triée, ou triée à l'envers sans doublon |
 | Pire cas | une liste faite exprès peut le rendre très lent | toujours rapide |
@@ -274,14 +273,14 @@ func main() {
 - **Prouvé :** rien ne déborde, aucun indice ne sort d'une liste, et le calcul se termine.
 - **Testé, pas prouvé :** le résultat est bien Fibonacci. Les tests le comparent à d'autres façons de calculer.
 
-Dans les trois bibliothèques, un commentaire en tête de chaque fonction importante explique la technique employée.
+Dans les deux bibliothèques, un commentaire en tête de chaque fonction importante explique la technique employée.
 
 ## Comment ça marche
 
 1. **Contrats :** tous les `require` et `ensure` sont vérifiés, sans lire le corps des fonctions. Un contrat impossible à respecter arrête tout ici.
 2. **Lecture** des corps, avec un analyseur lexical SIMD.
 3. **Preuves :** possession, emprunts, bornes, débordements, fin des boucles. Chaque fonction se prouve seule, donc sur tous les cœurs à la fois.
-4. **Code machine** x86-64, écrit en mémoire. Un `if` qui ne fait que donner une valeur simple à des variables, jusqu'à quatre et `else` compris, s'y traduit sans saut : le processeur n'a rien à deviner. La bibliothèque [`notimesorted`](biblio/notimesorted.jnv) en tire sa vitesse. Les quatre premiers arguments d'un appel voyagent dans les registres du processeur, et un `&mut int` en revient de même quand la fonction ne fait que le lire et le modifier : un `&mut` est seul à voir sa valeur, donc l'aller-retour par la mémoire ne sert à rien. Fibonacci en va deux fois plus vite.
+4. **Code machine** x86-64, écrit en mémoire. Un `if` qui ne fait que donner une valeur simple à des variables, jusqu'à quatre et `else` compris, s'y traduit sans saut : le processeur n'a rien à deviner. Le tri `notimesorted`, dans [`biblio/sorting.jnv`](biblio/sorting.jnv), en tire sa vitesse. Les quatre premiers arguments d'un appel voyagent dans les registres du processeur, et un `&mut int` en revient de même quand la fonction ne fait que le lire et le modifier : un `&mut` est seul à voir sa valeur, donc l'aller-retour par la mémoire ne sert à rien. Fibonacci en va deux fois plus vite.
 5. **Exécution**, seulement si tout est prouvé.
 
 | Fichier | Rôle |
@@ -292,7 +291,7 @@ Dans les trois bibliothèques, un commentaire en tête de chaque fonction import
 | [`verif.rs`](verif.rs) | possession, emprunts, contrats, terminaison |
 | [`machine.rs`](machine.rs) | code machine x86-64 |
 | [`temoin.rs`](temoin.rs) | interpréteur de contrôle |
-| [`biblio/notimesorted.jnv`](biblio/notimesorted.jnv), [`biblio/timsorted.jnv`](biblio/timsorted.jnv) | les deux tris, en Jénova |
+| [`biblio/sorting.jnv`](biblio/sorting.jnv) | les deux tris, en Jénova |
 | [`biblio/opArithmétiques.jnv`](biblio/opArithm%C3%A9tiques.jnv) | Fibonacci, en Jénova |
 | [`tests.rs`](tests.rs), [`limites.rs`](limites.rs), [`hasard.rs`](hasard.rs), [`biblio.rs`](biblio.rs) | tests |
 
@@ -305,7 +304,7 @@ rustc --edition 2024 -O --test jenova.rs -o tests.exe
 .\tests.exe
 ```
 
-Il y a 86 tests. Certains fabriquent des programmes au hasard et essaient toutes les courtes suites d'instructions possibles. Chaque programme accepté tourne deux fois, en code machine et dans l'interpréteur de contrôle, et les deux résultats doivent être identiques. D'autres soumettent au prouveur des énoncés au hasard et cherchent un contre-exemple à chaque « prouvé », ou glissent 79 erreurs dans les trois bibliothèques et vérifient que chacune est refusée.
+Il y a 86 tests. Certains fabriquent des programmes au hasard et essaient toutes les courtes suites d'instructions possibles. Chaque programme accepté tourne deux fois, en code machine et dans l'interpréteur de contrôle, et les deux résultats doivent être identiques. D'autres soumettent au prouveur des énoncés au hasard et cherchent un contre-exemple à chaque « prouvé », ou glissent 79 erreurs dans les deux bibliothèques et vérifient que chacune est refusée.
 
 ## Limites
 
@@ -313,7 +312,7 @@ Il y a 86 tests. Certains fabriquent des programmes au hasard et essaient toutes
 - **Compilateur non prouvé :** les tests ont déjà révélé des failles de sécurité mémoire et une fuite, corrigées depuis. D'autres peuvent rester.
 - **Pas de fichier `.exe` :** le code machine est refait en mémoire à chaque lancement.
 - **Testé sous Windows x86-64 seulement :** du code existe pour Linux x86-64, mais il n'a jamais été essayé. Sur un autre processeur, c'est l'interpréteur, bien plus lent, qui prend le relais.
-- **Trois bibliothèques fournies seulement :** deux tris et Fibonacci. Il n'y a ni nombres à virgule, ni fichiers, ni saisie au clavier, ni réseau. `using` ne charge que du Jénova, pas une bibliothèque écrite en C ou en Rust.
+- **Deux bibliothèques fournies seulement :** les tris et Fibonacci. Il n'y a ni nombres à virgule, ni fichiers, ni saisie au clavier, ni réseau. `using` ne charge que du Jénova, pas une bibliothèque écrite en C ou en Rust.
 - **Un seul `lock` à la fois**, pour rendre les blocages impossibles.
 - **Pile ou mémoire épuisée :** le programme s'arrête en cours de route, avec un message.
 - **Messages d'erreur** en français uniquement.

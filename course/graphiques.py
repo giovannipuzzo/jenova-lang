@@ -8,8 +8,8 @@ MODES = {'clair': dict(fond='#ffffff', encre='#191919', gris='#666666', axe='#c2
          'sombre': dict(fond='#0d1117', encre='#efefef', gris='#9c9c9c', axe='#474747', jenova='#338ced', jenova2='#e76624', autre='#777d86', autre2='#c3c8cf')}
 TITRES = {  # titre, ce que l'on compare, note du bas
     'quicksort': ('Même quicksort, écrit à la main', 'Le même algorithme partout : seul le langage change.', '5 millions de nombres au hasard, en millisecondes. Plus la barre est courte, plus c\'est rapide.'),
-    'tri_fourni': ('Tri fourni', 'Le tri déjà prêt de chaque langage : l\'algorithme change aussi.', '5 millions de nombres au hasard, en millisecondes. Preuve des tris de Jénova non comptée : 0,2 s.'),
-    'formes': ('Les deux tris de Jénova', 'Leur temps selon l\'ordre de départ de la liste. Les tris de Rust servent de repère.', '5 millions de nombres, en millisecondes. Preuve des tris de Jénova non comptée : 0,2 s.'),
+    'tri_fourni': ('Tri fourni', 'Le tri déjà prêt de chaque langage : l\'algorithme change aussi.', '5 millions de nombres au hasard, en millisecondes. Preuve des tris de Jénova non comptée : 0,2 s sur tous les cœurs.'),
+    'formes': ('Les deux tris de Jénova', 'Leur temps selon l\'ordre de départ de la liste. Les tris de Rust servent de repère.', '5 millions de nombres, en millisecondes. Preuve des tris de Jénova non comptée : 0,2 s sur tous les cœurs.'),
     'programmes': ('Cinq autres programmes', 'Le même programme écrit en Jénova et en Rust.', 'Programme entier, en millisecondes, preuves de Jénova comprises. Plus la barre est courte, plus c\'est rapide.')}
 HORS_CADRE = {('quicksort', 'Python')}  # sa barre, 20 fois plus longue, écraserait toutes les autres : son temps est écrit, sans barre
 L, GAUCHE, DROITE, E = 760, 225, 90, 20  # largeur, marges, épaisseur d'une barre

@@ -53,5 +53,5 @@
 <text x="237.4" y="567" fill="#efefef">3,1 ms</text>
 <path d="M225 574h0.8a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-0.8z" fill="#c3c8cf"/>
 <text x="237.8" y="589" fill="#efefef">3,4 ms</text>
-<text x="20" y="628" font-size="12" fill="#9c9c9c">5 millions de nombres, en millisecondes. Preuve des tris de Jénova non comptée : 0,2 s.</text>
+<text x="20" y="628" font-size="12" fill="#9c9c9c">5 millions de nombres, en millisecondes. Preuve des tris de Jénova non comptée : 0,2 s sur tous les cœurs.</text>
 </svg>

@@ -102,17 +102,16 @@ fn using_vrais_fichiers() {
 
 #[test]
 fn using_exemple() { // le programme montré dans le README, avec la vraie bibliothèque
-    accepte(&[("p.jnv", include_str!("using.jnv")), ("biblio/timsorted.jnv", TIMSORTED)], "1000 divisé par la plus haute : 66\n9 12 15\n");
-    refuse(&[("p.jnv", &include_str!("using.jnv").replace("  trie(v)\n", "")), ("biblio/timsorted.jnv", TIMSORTED)], "diviseur"); // sans le tri, la division n'est plus prouvée
+    accepte(&[("p.jnv", include_str!("using.jnv")), ("biblio/sorting.jnv", SORTING)], "1000 divisé par la plus haute : 66\n9 12 15\n");
+    refuse(&[("p.jnv", &include_str!("using.jnv").replace("  timsorted(v)\n", "")), ("biblio/sorting.jnv", SORTING)], "diviseur"); // sans le tri, la division n'est plus prouvée
 }
 
-// ── biblio/timsorted.jnv et biblio/notimesorted.jnv ──
-const TIMSORTED: &str = include_str!("biblio/timsorted.jnv");
-const NOTIMESORTED: &str = include_str!("biblio/notimesorted.jnv");
+// ── biblio/sorting.jnv : les deux tris, `timsorted` et `notimesorted` ──
+const SORTING: &str = include_str!("biblio/sorting.jnv");
 fn liste(v: &[i64]) -> String { v.iter().map(|x| if *x == i64::MIN { "minint".into() } else { x.to_string() }).collect::<Vec<_>>().join(", ") }
 
-fn petites_listes(nom: &str, texte: &str, appel: &str) { // toutes les listes de 0 à 6 valeurs, à l'ordre près : ce sont les cas de l'insertion
-    let mut src = format!("using biblio.{nom} func essai(v: &mut vec int) {{ {appel}(v) val i = 0 while i < v.len keep 0 <= i {{ write v[i], \" \" i = i + 1 }} write \"\\n\" }} func main() {{ val v = vec int essai(&mut v)\n");
+fn petites_listes(tri: &str) { // toutes les listes de 0 à 6 valeurs, à l'ordre près : ce sont les cas de l'insertion
+    let mut src = format!("using biblio.sorting func essai(v: &mut vec int) {{ {tri}(v) val i = 0 while i < v.len keep 0 <= i {{ write v[i], \" \" i = i + 1 }} write \"\\n\" }} func main() {{ val v = vec int essai(&mut v)\n");
     let mut attendu = "\n".to_string();
     for n in 1..=6u32 {
         for k in 0..(n as i64).pow(n) {
@@ -122,12 +121,12 @@ fn petites_listes(nom: &str, texte: &str, appel: &str) { // toutes les listes de
             let mut t = v; t.sort(); attendu += &t.iter().map(|x| format!("{x} ")).collect::<String>(); attendu.push('\n');
         }
     }
-    accepte(&[("p.jnv", &(src + "}")), (&format!("biblio/{nom}.jnv"), texte)], &attendu);
+    accepte(&[("p.jnv", &(src + "}")), ("biblio/sorting.jnv", SORTING)], &attendu);
 }
 #[test]
-fn timsorted_petites_listes() { petites_listes("timsorted", TIMSORTED, "trie") }
+fn timsorted_petites_listes() { petites_listes("timsorted") }
 #[test]
-fn notimesorted_petites_listes() { petites_listes("notimesorted", NOTIMESORTED, "trie_sans_saut") }
+fn notimesorted_petites_listes() { petites_listes("notimesorted") }
 
 fn formes() -> Vec<Vec<i64>> { // toutes les formes de listes, autour des seuils 16, 20 et 40 et au-delà
     let mut g = 0x9E37_79B9_7F4A_7C15u64;
@@ -153,28 +152,27 @@ fn comme_rust(tete: &str, appel: &str, biblio: &[(&str, &str)]) { // `appel` tri
 }
 
 #[test]
-fn timsorted_comme_rust() { comme_rust("using biblio.timsorted", "trie(v)", &[("biblio/timsorted.jnv", TIMSORTED)]) }
+fn timsorted_comme_rust() { comme_rust("using biblio.sorting", "timsorted(v)", &[("biblio/sorting.jnv", SORTING)]) }
 
 #[test]
-fn notimesorted_comme_rust() { comme_rust("using biblio.notimesorted", "trie_sans_saut(v)", &[("biblio/notimesorted.jnv", NOTIMESORTED)]) }
+fn notimesorted_comme_rust() { comme_rust("using biblio.sorting", "notimesorted(v)", &[("biblio/sorting.jnv", SORTING)]) }
 
 #[test]
 fn quicksort_de_la_course_comme_rust() { comme_rust(include_str!("course/tri.jnv").split("func main()").next().unwrap(), "val n = v.len tri(v, &0, &n)", &[]) }
 
 #[test]
-fn les_deux_tris_ensemble() { // des noms différents : un même programme peut se servir des deux
-    let p = |c: &str| format!("using biblio.timsorted using biblio.notimesorted func main() {{ val v = [5, 3, 9] val w = [8, 2, 4] trie(&mut v) trie_sans_saut(&mut w) {c} }}");
-    let b = [("biblio/timsorted.jnv", TIMSORTED), ("biblio/notimesorted.jnv", NOTIMESORTED)];
-    accepte(&[&[("p.jnv", &p("if v[0] > v[2] or w[0] > w[1] or w[1] > w[2] { write 1 / 0 } write v[0], v[1], v[2], w[0], w[1], w[2]")[..])], &b[..]].concat(), "359248");
-    refuse(&[&[("p.jnv", &p("if v[0] > w[0] { write 1 / 0 }")[..])], &b[..]].concat(), "diviseur");
+fn les_deux_tris_ensemble() { // un seul `using` donne les deux
+    let p = |c: &str| format!("using biblio.sorting func main() {{ val v = [5, 3, 9] val w = [8, 2, 4] timsorted(&mut v) notimesorted(&mut w) {c} }}");
+    accepte(&[("p.jnv", &p("if v[0] > v[2] or w[0] > w[1] or w[1] > w[2] { write 1 / 0 } write v[0], v[1], v[2], w[0], w[1], w[2]")), ("biblio/sorting.jnv", SORTING)], "359248");
+    refuse(&[("p.jnv", &p("if v[0] > w[0] { write 1 / 0 }")), ("biblio/sorting.jnv", SORTING)], "diviseur");
 }
 
 #[test]
 fn timsorted_preuve_utile() {
     // ce que le contrat promet sert à l'appelant : la première case est la plus petite des deux
-    let p = |c: &str| format!("using biblio.timsorted func main() {{ val v = [5, 3, 9] trie(&mut v) {c} }}");
-    accepte(&[("p.jnv", &p("if v[0] > v[1] or v[1] > v[2] or v[0] > v[2] { write 1 / 0 } write v[0], v[1], v[2]")), ("biblio/timsorted.jnv", TIMSORTED)], "359");
-    refuse(&[("p.jnv", &p("if v[0] == v[1] { write 1 / 0 }")), ("biblio/timsorted.jnv", TIMSORTED)], "diviseur");
+    let p = |c: &str| format!("using biblio.sorting func main() {{ val v = [5, 3, 9] timsorted(&mut v) {c} }}");
+    accepte(&[("p.jnv", &p("if v[0] > v[1] or v[1] > v[2] or v[0] > v[2] { write 1 / 0 } write v[0], v[1], v[2]")), ("biblio/sorting.jnv", SORTING)], "359");
+    refuse(&[("p.jnv", &p("if v[0] == v[1] { write 1 / 0 }")), ("biblio/sorting.jnv", SORTING)], "diviseur");
 }
 
 #[test]
@@ -189,11 +187,11 @@ fn timsorted_sabote() { // chaque erreur glissée dans la bibliothèque doit êt
         ("fusionne(v, &mut t, &g, &m, &b)", "fusionne(v, &mut t, &m, &g, &b)"), ("fusionne(v, &mut t, &g, &m, &b)", "fusionne(v, &mut t, &0, &m, &b)"), ("{ encore = 0 }", "{ }"), ("if b == n or p <= b - m", "if p <= b - m"),
         ("insere(v, &a, &b, &c) b = c", "b = c"), ("insere(v, &a, &b, &c) b = c", "insere(v, &0, &b, &c) b = c"), ("    push s, a\n", ""), ("  if b == n { ret }  ", "  if b > 1 { ret }  "), ("if n <= 20 { insere(v, &0, &b, &n) ret }", "if n <= 20 { ret }"),
     ];
-    sabote("timsorted", TIMSORTED, "val v = [2, 1] trie(&mut v)", &erreurs);
+    sabote("sorting", SORTING, "val v = [2, 1] timsorted(&mut v)", &erreurs);
 }
 #[test]
 fn notimesorted_sabote() {
-    sabote("notimesorted", NOTIMESORTED, "val v = [2, 1] trie_sans_saut(&mut v)", &[
+    sabote("sorting", SORTING, "val v = [2, 1] notimesorted(&mut v)", &[
         ("    if x < p { l = l + 1 }", "    if x > p { l = l + 1 }"), ("    if x < p { l = l + 1 }", "    l = l + 1"), ("    if x < p { l = l + 1 }", "    if x < p { l = l + 2 }"), ("if x <= p { l = l + 1 }", "if x >= p { l = l + 1 }"), ("if x <= p { l = l + 1 }", "l = l + 1"),
         ("    v[l] = x\n    if x < p", "    if x < p"), ("    v[i] = v[l]\n    v[l] = x\n    if x < p", "    v[l] = x\n    if x < p"), ("    if x < p { l = l + 1 }\n    i = i + 1", "    if x < p { l = l + 1 }"), ("  swap v[a^], v[l - 1]\n", ""), ("  swap v[a^], v[l - 1]\n", "  if l < b^ { swap v[a^], v[l] }\n"),
         ("if l == a^ + 1 {", "if l == a^ + 2 {"), ("tranche(v, a, &(l - 1), bas, &p)", "tranche(v, a, &l, bas, &p)"), ("tranche(v, a, &(l - 1), bas, &p)", "tranche(v, a, &(l - 2), bas, &p)"), ("tranche(v, a, &(l - 1), bas, &p)", "tranche(v, a, &(l - 1), bas, bas)"), (" else { tranche(v, a, &(l - 1), bas, &p) }", ""),
@@ -214,10 +212,10 @@ fn sabote(nom: &str, texte: &str, main: &str, erreurs: &[(&str, &str)]) {
 
 #[test]
 fn timsorted_premiere_erreur() { // les preuves longues se partagent les cœurs : l'erreur montrée reste la première du source, à chaque fois
-    let deux = TIMSORTED.replace("{ m = pop s fusionne(v, &mut t, &g, &m, &b) }", "{ m = pop s }").replace("j = j - 1 v[o] = t[j]", "j = j - 1");
-    assert_eq!(TIMSORTED.lines().zip(deux.lines()).filter(|(a, b)| a != b).count(), 2, "les deux sabotages doivent avoir eu lieu");
-    let premiere = 1 + TIMSORTED[..TIMSORTED.find("while encore == 1").unwrap()].matches('\n').count();
-    for _ in 0..5 { refuse(&[("p.jnv", "using biblio.timsorted func main() { val v = [2, 1] trie(&mut v) }"), ("biblio/timsorted.jnv", &deux)], &format!("dans biblio/timsorted.jnv, ligne {premiere},")) }
+    let deux = SORTING.replace("{ m = pop s fusionne(v, &mut t, &g, &m, &b) }", "{ m = pop s }").replace("j = j - 1 v[o] = t[j]", "j = j - 1");
+    assert_eq!(SORTING.lines().zip(deux.lines()).filter(|(a, b)| a != b).count(), 2, "les deux sabotages doivent avoir eu lieu");
+    let premiere = 1 + SORTING[..SORTING.find("while encore == 1").unwrap()].matches('\n').count();
+    for _ in 0..5 { refuse(&[("p.jnv", "using biblio.sorting func main() { val v = [2, 1] timsorted(&mut v) }"), ("biblio/sorting.jnv", &deux)], &format!("dans biblio/sorting.jnv, ligne {premiere},")) }
 }
 
 // ── biblio/opArithmétiques.jnv ──
@@ -287,7 +285,7 @@ fn arithmetiques_sabote() { // un débordement, un indice de trop, une division 
     ]);
 }
 #[test]
-fn arithmetiques_avec_les_tris() { // les trois bibliothèques dans un même programme
-    let p = "using biblio.timsorted using biblio.opArithmétiques using biblio.notimesorted func main() { val v = [5, 3, 9] val w = [8, 2, 4] val r = 0 trie(&mut v) trie_sans_saut(&mut w) fibonacci(&12, &mut r) write v[0], w[0], r }";
-    accepte(&[("p.jnv", p), ("biblio/timsorted.jnv", TIMSORTED), ("biblio/notimesorted.jnv", NOTIMESORTED), ("biblio/opArithmétiques.jnv", ARITHMETIQUES)], "32144");
+fn arithmetiques_avec_les_tris() { // les deux bibliothèques dans un même programme
+    let p = "using biblio.sorting using biblio.opArithmétiques func main() { val v = [5, 3, 9] val w = [8, 2, 4] val r = 0 timsorted(&mut v) notimesorted(&mut w) fibonacci(&12, &mut r) write v[0], w[0], r }";
+    accepte(&[("p.jnv", p), ("biblio/sorting.jnv", SORTING), ("biblio/opArithmétiques.jnv", ARITHMETIQUES)], "32144");
 }

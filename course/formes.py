@@ -1,4 +1,4 @@
-# Les deux bibliothèques de tri de Jénova et les deux tris de Rust, sur 5 millions de nombres rangés de cinq façons. Lancer : python formes.py [tours]
+# Les deux tris de Jénova (biblio/sorting.jnv) et les deux tris de Rust, sur 5 millions de nombres rangés de cinq façons. Lancer : python formes.py [tours]
 # Chaque programme chronomètre sa propre exécution : ni démarrage, ni preuves, ni compilation. On retire celle du même programme
 # sans tri (médianes), et tous doivent afficher la même empreinte de la liste triée. Résultats dans formes.csv.
 import atexit, csv, ctypes, os, re, shutil, statistics, subprocess, sys, tempfile

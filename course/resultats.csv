@@ -8,11 +8,11 @@ quicksort,Java,Java,325.3
 quicksort,Kova,Kova,352.1
 quicksort,Python,Python,5054.2
 tri_fourni,"Rust, sort_unstable",Rust,55.6
-tri_fourni,"Jénova, biblio.notimesorted",Jénova notimesorted,89.3
+tri_fourni,"Jénova, notimesorted",Jénova notimesorted,89.3
 tri_fourni,"Kova, sort",Kova,141.1
 tri_fourni,"Java, Arrays.sort",Java,289.9
 tri_fourni,"C++, std::sort",C++,294.6
-tri_fourni,"Jénova, biblio.timsorted",Jénova timsorted,314.8
+tri_fourni,"Jénova, timsorted",Jénova timsorted,314.8
 tri_fourni,"C, qsort",C,436.2
 tri_fourni,"Python, list.sort",Python,1083.4
 programmes,Boucle de calcul,Jénova,235.2

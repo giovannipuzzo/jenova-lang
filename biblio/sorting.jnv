@@ -1,11 +1,113 @@
-# Tri fusion adaptatif et itératif, inspiré de timsort. Pour s'en servir : `using biblio.timsorted`, puis `trie(&mut v)`.
+# Deux tris pour un `vec int`. Pour s'en servir : `using biblio.sorting`, puis l'un des deux :
+#
+#   notimesorted(&mut v)   pour une liste en désordre
+#   timsorted(&mut v)      pour une liste déjà en partie triée, ou pour un temps qui ne dérape jamais
+#
+# Prouvé avant de lancer, pour les deux : le résultat est trié, aucun indice ne sort de la liste, rien ne déborde, et le tri finit.
+# Pas prouvé, faute de mot pour le dire en Jénova : ce sont les mêmes éléments qu'au départ. Les tests le contrôlent.
+
+# ── notimesorted : un quicksort sans saut ──
+#
+# Chaque nombre est échangé dans tous les cas, puis la limite entre petits et grands avance ou non. `if x < p { l = l + 1 }`
+# se compile sans saut : sur des nombres au hasard, le processeur n'a donc rien à deviner. Aucune mémoire de travail.
+# Le temps n'est pas garanti : une liste faite exprès peut le rendre très lent. Avec `timsorted`, cela n'arrive pas.
+
+# Technique : tout le travail se fait dans `tranche`, appelée ici sur la liste entière.
+func notimesorted(v: &mut vec int)
+  ensure v.len == old v.len
+  ensure all k in 1..v.len: v[k - 1] <= v[k]
+{
+  val n = v.len
+  tranche(v, &0, &n, &minint, &maxint)
+}
+
+# Trie v[a..b], dont toutes les valeurs vont de bas à haut. Elles y restent : c'est ce qui permet de recoller les deux moitiés.
+#
+# Technique : le quicksort, avec un partage sans saut.
+#   1. Choisir une valeur de la liste, le pivot p, et la mettre en tête.
+#   2. Partager : les valeurs plus petites que p à gauche, les autres à droite. Un quicksort habituel se demande pour chaque
+#      valeur s'il faut la déplacer. Au hasard, le processeur devine mal une fois sur deux, et chaque erreur lui coûte bien
+#      plus que l'échange lui-même. Ici, on échange toujours x avec la première des grandes valeurs, v[l]. Si x est petit, la
+#      limite l avance et il reste à gauche ; sinon l ne bouge pas, et x compte parmi les grandes.
+#   3. Remettre le pivot entre les deux parts : il est à sa place pour toujours. Recommencer de chaque côté.
+# Si le pivot est la plus petite valeur, la part de gauche est vide. Un second passage écarte alors toutes ses copies d'un
+# coup : sans lui, une liste pleine de valeurs égales serait très lente à trier.
+func tranche(v: &mut vec int, a: &int, b: &int, bas: &int, haut: &int)
+  require 0 <= a^ and a^ <= b^ and b^ <= v.len
+  require all k in a^..b^: bas^ <= v[k] and v[k] <= haut^
+  ensure v.len == old v.len
+  ensure all k in a^ + 1..b^: v[k - 1] <= v[k]
+  ensure all k in a^..b^: bas^ <= v[k] and v[k] <= haut^
+  ensure all k in 0..a^: v[k] == old v[k]
+  ensure all k in b^..v.len: v[k] == old v[k]
+  down b^ - a^
+{
+  if b^ - a^ < 2 { ret }
+  if b^ - a^ > 40 { mediane(v, a, b, bas, haut) } else { swap v[a^], v[a^ + (b^ - a^) / 2] }
+  val p = v[a^]                                  # le pivot
+  val l = a^ + 1                                 # v[a+1..l] : plus petits que p ; v[l..i] : les autres
+  val i = l
+  while i < b^
+    keep a^ < l and l <= i and i <= b^ and v.len == old v.len and v[a^] == p
+    keep all k in a^ + 1..l: v[k] < p
+    keep all k in l..i: p <= v[k]
+    keep all k in a^..b^: bas^ <= v[k] and v[k] <= haut^
+    keep all k in 0..a^: v[k] == old v[k]
+    keep all k in b^..v.len: v[k] == old v[k]
+  {
+    val x = v[i]
+    v[i] = v[l]
+    v[l] = x
+    if x < p { l = l + 1 }
+    i = i + 1
+  }
+  swap v[a^], v[l - 1]
+  if l == a^ + 1 {                               # le pivot est le plus petit : écarter d'un coup tous ses égaux
+    i = l
+    while i < b^
+      keep a^ < l and l <= i and i <= b^ and v.len == old v.len
+      keep all k in a^..l: v[k] == p
+      keep all k in l..b^: p <= v[k]
+      keep all k in a^..b^: bas^ <= v[k] and v[k] <= haut^
+      keep all k in 0..a^: v[k] == old v[k]
+      keep all k in b^..v.len: v[k] == old v[k]
+    {
+      val x = v[i]
+      v[i] = v[l]
+      v[l] = x
+      if x <= p { l = l + 1 }
+      i = i + 1
+    }
+  } else { tranche(v, a, &(l - 1), bas, &p) }
+  tranche(v, &l, b, &p, haut)
+}
+
+# Met en tête la médiane de trois valeurs, prises au quart, au milieu et aux trois quarts.
+#
+# Technique : le meilleur pivot couperait la liste en deux parts égales, mais le chercher coûterait trop cher. La valeur du
+# milieu parmi trois s'en approche, même si la liste a déjà un ordre. Trois comparaisons suffisent à ranger ces trois valeurs.
+func mediane(v: &mut vec int, a: &int, b: &int, bas: &int, haut: &int)
+  require 0 <= a^ and a^ + 4 <= b^ and b^ <= v.len
+  require all k in a^..b^: bas^ <= v[k] and v[k] <= haut^
+  ensure v.len == old v.len
+  ensure all k in a^..b^: bas^ <= v[k] and v[k] <= haut^
+  ensure all k in 0..a^: v[k] == old v[k]
+  ensure all k in b^..v.len: v[k] == old v[k]
+{
+  val g = a^ + (b^ - a^) / 4
+  val m = a^ + (b^ - a^) / 2
+  val d = m + (b^ - a^) / 4
+  if v[m] < v[g] { swap v[m], v[g] }
+  if v[d] < v[m] { swap v[d], v[m] }
+  if v[m] < v[g] { swap v[m], v[g] }
+  swap v[a^], v[m]
+}
+
+# ── timsorted : un tri fusion adaptatif et itératif, inspiré de timsort ──
 #
 # Il repère les suites déjà triées et les fusionne deux à deux : une liste presque triée, ou faite de plusieurs listes
 # triées mises bout à bout, se trie donc bien plus vite qu'une liste au hasard. Il réserve une mémoire de travail de la
 # moitié de la liste ; jusqu'à 20 éléments, un tri par insertion suffit, sans rien réserver.
-#
-# Prouvé avant de lancer : le résultat est trié, aucun indice ne sort de la liste, rien ne déborde, et le tri finit.
-# Pas prouvé, faute de mot pour le dire en Jénova : ce sont les mêmes éléments qu'au départ. Les tests le contrôlent.
 
 # Technique : le tri fusion adaptatif, qui profite de l'ordre déjà présent.
 #   1. Découper la liste en suites déjà triées, avec `suite`. Une suite de moins de 16 éléments est allongée avec `insere`.
@@ -13,7 +115,7 @@
 #   3. Fusionner les deux dernières suites avec `fusionne`, dès que la seconde n'est pas beaucoup plus courte que la première.
 #      Fusionner des tailles proches évite de recopier sans cesse une longue suite pour y glisser trois nombres.
 # Une liste déjà triée ne forme qu'une suite : une seule lecture, et c'est fini.
-func trie(v: &mut vec int)
+func timsorted(v: &mut vec int)
   ensure v.len == old v.len
   ensure all k in 1..v.len: v[k - 1] <= v[k]
 {

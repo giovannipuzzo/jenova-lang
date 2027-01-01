@@ -1,7 +1,7 @@
 # Compile les versions (Kova et Java seulement s'ils sont installés), vérifie que toutes trient pareil, puis chronomètre. Lancer : python mesure.py [tours]
 # Jénova n'a pas d'horloge : pour tous, temps du tri = programme entier avec tri - même programme sans tri (médianes).
 # L'horloge interne du programme sert de contrôle ; pour Jénova, c'est le temps d'exécution qu'il affiche, avec tri - sans tri.
-# Jénova fournit deux tris : biblio/notimesorted.jnv et biblio/timsorted.jnv. « Sans tri » charge et prouve aussi la bibliothèque :
+# Jénova fournit deux tris, tous deux dans biblio/sorting.jnv. « Sans tri » charge et prouve aussi la bibliothèque entière :
 # le temps de preuve est affiché à part. Comme il varie de 20 ms d'un lancement à l'autre, le temps de ces deux tris est celui
 # de l'horloge interne, plus stable.
 # Tous tournent sur un seul cœur, sauf Java : il compile pendant qu'il trie, à côté du tri. Sur un seul cœur, il serait ralenti.
@@ -20,7 +20,7 @@ open(bat, 'w', encoding='mbcs').write(f'@call "{vc}" >nul\n@{cl("tri.c", "/std:c
 r = subprocess.run(['cmd', '/c', bat], capture_output=True, text=True, errors='replace')
 subprocess.run(['rustc', '--edition', '2024', '-C', 'opt-level=3', src('tri.rs'), '-o', d + r'\tri_rs.exe'], check=True)
 assert os.path.exists(d + r'\tri_c.exe') and os.path.exists(d + r'\tri_cpp.exe'), r.stdout + r.stderr
-for f, appel in (('tri.jnv', '  tri(&mut v, &0, &n)\n'), ('fusion.jnv', '  trie(&mut v)\n'), ('notimesorted.jnv', '  trie_sans_saut(&mut v)\n')):
+for f, appel in (('tri.jnv', '  tri(&mut v, &0, &n)\n'), ('fusion.jnv', '  timsorted(&mut v)\n'), ('notimesorted.jnv', '  notimesorted(&mut v)\n')):
     t = open(src(f), encoding='utf-8').read(); assert t.count(appel) == 1
     open(os.path.join(d, 'sans_' + f), 'w', encoding='utf-8', newline='\n').write(t.replace(appel, ''))
 

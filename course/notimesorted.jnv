@@ -1,5 +1,5 @@
 # Le même travail que tri.jnv, avec le quicksort sans saut de la bibliothèque.
-using biblio.notimesorted
+using biblio.sorting
 
 func main() {
   val n = 5000000
@@ -11,7 +11,7 @@ func main() {
     v[k] = x
     k = k + 1
   }
-  trie_sans_saut(&mut v)
+  notimesorted(&mut v)
   val h = 0
   k = 0
   while k < v.len keep 0 <= k and -1000003 < h and h < 1000003 {
