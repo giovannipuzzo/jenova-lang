@@ -27,8 +27,10 @@
 // Ordre de travail, arrêt au premier échec : 1. les contrats de tous les fichiers, sans lire un seul corps ; 2. la lecture
 // des corps ; 3. les preuves ; 4. le code machine ; 5. l'exécution. Les étapes 1, 2 et 3 se partagent tous les cœurs :
 // connaître les contrats des autres suffit à traiter chaque fonction seule.
+// `jenova --impact nom…` ne fait rien de tout cela : il dit quels fichiers ouvrir pour changer une fonction ou un type.
 use std::{cell::Cell, path::{Path, PathBuf}, sync::{Mutex, atomic::{AtomicUsize, Ordering::Relaxed}}, time::{Duration, Instant}};
 
+mod impact;
 mod lecture;
 mod machine;
 mod preuves;
@@ -163,7 +165,14 @@ fn compile(chemin: &Path, src: &str, modes: &[Mode], direct: bool, cherche: Cher
 
 fn main() {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    let Some(chemin) = args.iter().find(|a| !a.starts_with("--")) else { eprintln!("usage : jenova fichier.jnv [--verifier | --temoin]"); std::process::exit(2) };
+    if args.iter().any(|a| a == "--impact") {
+        let noms: Vec<&str> = args.iter().filter(|a| !a.starts_with("--")).map(|a| &a[..]).collect();
+        if noms.is_empty() { eprintln!("usage : jenova --impact nom [nom…], depuis le dossier du projet"); std::process::exit(2) }
+        let jenova = std::env::current_exe().unwrap_or_default();
+        let (t, trouve) = impact::sur_disque(Path::new("."), jenova.parent().unwrap_or(Path::new("")), &noms);
+        print!("{t}"); std::process::exit(!trouve as i32)
+    }
+    let Some(chemin) = args.iter().find(|a| !a.starts_with("--")) else { eprintln!("usage : jenova fichier.jnv [--verifier | --temoin]\n        jenova --impact nom [nom…]"); std::process::exit(2) };
     let mode = if args.iter().any(|a| a == "--verifier") { Mode::Verifier } else if args.iter().any(|a| a == "--temoin") { Mode::Temoin } else { Mode::Machine };
     let src = std::fs::read_to_string(chemin).unwrap_or_else(|e| { eprintln!("{chemin} : {e}"); std::process::exit(2) });
     let ici = Path::new(chemin).canonicalize().unwrap_or_else(|_| chemin.into());

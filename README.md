@@ -163,6 +163,7 @@ rustc --edition 2024 -O jenova.rs -o jenova.exe
 | `jenova fichier.jnv` | prouve, compile en mémoire et lance |
 | `jenova fichier.jnv --verifier` | prouve seulement |
 | `jenova fichier.jnv --temoin` | lance dans l'interpréteur qui recontrôle tout, lentement |
+| `jenova --impact nom [nom…]` | dit quels fichiers ouvrir pour changer ces fonctions ou ces types |
 
 [`demo.jnv`](demo.jnv) montre presque tout le langage en 110 lignes, et [`using.jnv`](using.jnv) l'emploi d'une bibliothèque.
 
@@ -173,6 +174,46 @@ code --install-extension .\jenova.vsix
 ```
 
 Sur GitHub, qui ne connaît pas Jénova, les fichiers `.jnv` empruntent les couleurs du langage Nim : c'est proche, mais seule l'extension VS Code colore tout le langage (`ret`, par exemple).
+
+## Faire travailler une IA sur un grand projet
+
+`--impact` dit quels fichiers ouvrir pour un changement, ou pour plusieurs à la fois. L'IA n'a donc pas à lire tout le projet. Par exemple, pour changer `timsorted` et `bilan` dans ce dépôt (le `[…]` remplace d'autres contrats) :
+
+```text
+> .\jenova.exe --impact timsorted bilan
+
+timsorted, dans biblio/sorting.jnv, lignes 107 à 156
+  appelée par :
+    main, dans course/fusion.jnv, lignes 4 à 24 : ligne 15
+    bilan, dans using.jnv, lignes 9 à 16 : ligne 11
+  appelle :
+    […]
+
+bilan, dans using.jnv, lignes 9 à 16
+  appelée par :
+    main, dans using.jnv, lignes 4 à 7 : ligne 6
+  appelle :
+    timsorted, dans biblio/sorting.jnv
+      ensure v.len == old v.len
+      ensure all k in 1..v.len: v[k - 1] <= v[k]
+      func timsorted(v: &mut vec int)
+
+À ouvrir : biblio/sorting.jnv, using.jnv
+Si le nom, les arguments ou le contrat changent, aussi : course/fusion.jnv
+3 fichiers .jnv sur 12 ; les autres n'ont pas à être lus.
+```
+
+- **Où chercher :** la commande regarde tous les fichiers `.jnv` du dossier où l'on est et de ses sous-dossiers.
+- **Quoi lire :** la réponse donne les lignes de chaque fonction, et le contrat de celles qu'elle appelle. Il est donc inutile d'ouvrir leurs fichiers.
+- **Nom inconnu :** avec un mot de la demande, comme `jenova --impact pivot`, la réponse dit quelles fonctions en parlent.
+- **Même nom dans plusieurs fichiers :** `sorting.timsorted` désigne celle de `sorting.jnv`.
+- **Projet en chantier :** la commande marche aussi quand des fichiers ne se compilent plus.
+
+Sur un projet fabriqué de 5 050 fichiers, la réponse arrive en un quart de seconde environ.
+
+Pour qu'une IA le fasse à chaque demande, la règle est écrite dans [`AGENTS.md`](AGENTS.md), que lit Codex, et reprise par [`CLAUDE.md`](CLAUDE.md), que lit Claude Code. Dans un autre projet Jénova, copier ces deux fichiers, sans la partie « Dans ce dépôt ».
+
+**Limites :** `--impact` suit les noms, pas le sens. Si le corps d'une fonction change sans que son contrat change, les preuves des autres restent valables, mais un effet que le contrat ne dit pas, comme un texte affiché, est à vérifier soi-même. Les fichiers qui ne sont pas en `.jnv` ne sont pas regardés.
 
 ## Le langage en bref
 
@@ -289,11 +330,12 @@ Dans les deux bibliothèques, un commentaire en tête de chaque fonction importa
 | [`verif.rs`](verif.rs) | possession, emprunts, contrats, terminaison |
 | [`machine.rs`](machine.rs) | code machine x86-64 |
 | [`temoin.rs`](temoin.rs) | interpréteur de contrôle |
+| [`impact.rs`](impact.rs) | la commande `--impact`, et ses tests |
 | [`biblio/sorting.jnv`](biblio/sorting.jnv) | les deux tris, en Jénova |
 | [`biblio/Arithmétiques.jnv`](biblio/Arithm%C3%A9tiques.jnv) | Fibonacci, en Jénova |
 | [`tests.rs`](tests.rs), [`limites.rs`](limites.rs), [`hasard.rs`](hasard.rs), [`biblio.rs`](biblio.rs) | tests |
 
-Le compilateur fait environ 3 500 lignes de Rust, sans compter les tests.
+Le compilateur fait environ 3 700 lignes de Rust, sans compter les tests.
 
 ## Tests
 
@@ -302,7 +344,7 @@ rustc --edition 2024 -O --test jenova.rs -o tests.exe
 .\tests.exe
 ```
 
-Il y a 87 tests. Certains fabriquent des programmes au hasard et essaient toutes les courtes suites d'instructions possibles. Chaque programme accepté tourne deux fois, en code machine et dans l'interpréteur de contrôle, et les deux résultats doivent être identiques. D'autres soumettent au prouveur des énoncés au hasard et cherchent un contre-exemple à chaque « prouvé », ou glissent 79 erreurs dans les deux bibliothèques et vérifient que chacune est refusée.
+Il y a 95 tests. Certains fabriquent des programmes au hasard et essaient toutes les courtes suites d'instructions possibles. Chaque programme accepté tourne deux fois, en code machine et dans l'interpréteur de contrôle, et les deux résultats doivent être identiques. D'autres soumettent au prouveur des énoncés au hasard et cherchent un contre-exemple à chaque « prouvé », ou glissent 79 erreurs dans les deux bibliothèques et vérifient que chacune est refusée.
 
 ## Limites
 

@@ -1,0 +1,33 @@
+# Règle pour l'IA : n'ouvrir que les bons fichiers
+
+À chaque demande, d'un ou de plusieurs changements, dans un petit ou un grand projet :
+
+1. **Faire la liste** des fonctions et des types à changer.
+2. **Localiser**, avant d'ouvrir le moindre fichier `.jnv`. Une seule commande pour toute la liste, depuis le dossier du projet :
+
+   ```
+   jenova --impact nom1 nom2 nom3
+   ```
+
+   Si un nom n'est pas connu, donner à sa place un mot de la demande : la réponse dit quelles fonctions en parlent. Relancer ensuite avec leurs noms.
+3. **Ouvrir** seulement les fichiers « À ouvrir », aux lignes indiquées. Les contrats des fonctions appelées et les champs des types utilisés sont déjà dans la réponse.
+4. **Suivre les conséquences.** Si un nom, des arguments, un contrat ou des champs changent, ouvrir aussi les fichiers de la ligne « Si … changent, aussi ». Si le contrat d'une autre fonction doit changer à son tour, relancer la commande avec elle.
+5. **Prouver** chaque fichier de ces deux listes : `jenova fichier.jnv --verifier`. Jénova s'arrête à la première erreur : corriger, puis relancer.
+
+`--impact` ne voit que les fichiers `.jnv`. Dans les autres (README, scripts, tests), chercher le nom au lieu de tout lire.
+
+## Dans ce dépôt
+
+Le compilateur est en Rust. Ouvrir seulement la ligne qui correspond à la demande :
+
+| Changement | Fichiers |
+|---|---|
+| écriture du langage, mots réservés | `lecture.rs`, la grammaire en tête de `jenova.rs`, `vscode/syntaxes/jenova.tmLanguage.json` |
+| possession, emprunts, contrats, fin des boucles | `verif.rs` |
+| ce que le prouveur sait démontrer | `preuves.rs` |
+| vitesse ou code machine | `machine.rs`, et `temoin.rs` si le résultat change |
+| commandes, `using`, messages d'erreur | `jenova.rs` |
+| commande `--impact` | `impact.rs` |
+| tris, calculs | `jenova --impact`, puis `biblio/` |
+
+Ici, la commande s'écrit `.\jenova.exe`. Compiler : `rustc --edition 2024 -O jenova.rs -o jenova.exe`. Tester : `rustc --edition 2024 -O --test jenova.rs -o tests.exe`, puis `.\tests.exe`.

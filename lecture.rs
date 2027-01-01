@@ -52,7 +52,7 @@ fn unifie(p: T, t: T, s: &mut [Option<T>]) -> bool { // `p` cite les paramètres
 pub fn copie(t: T) -> bool { matches!(t, Ty::Int | Ty::Bool | Ty::Un(K::Ref, _)) }
 
 pub struct Champs<'a> { pub nom: &'a str, pub pos: Pos, fichier: usize, debut: usize, pub params: Vec<&'a str>, pub champs: Vec<(&'a str, T)> }
-pub struct Sig<'a> { pub nom: &'a str, fichier: usize, clauses: Option<usize>, debut: usize, corps: usize, pub params: Vec<T>, pub generiques: Vec<&'a str> }
+pub struct Sig<'a> { pub nom: &'a str, pub fichier: usize, clauses: Option<usize>, debut: usize, corps: usize, pub params: Vec<T>, pub generiques: Vec<&'a str> }
 // Les fichiers se suivent dans un seul texte, chacun fini par sa marge : une position suffit donc à dire où l'on est.
 pub struct Fichier { pub nom: String, pub debut: usize, pub code: usize, pub fin: usize, pub utilise: Vec<usize> } // code : après les `using`
 #[derive(Default)]
@@ -301,6 +301,16 @@ impl<'a> Lexer<'a> {
             }
         }
     }
+}
+
+// Les mots d'un texte à partir de `i`, sans blancs ni commentaires : place, mot, et si c'est un nom.
+pub fn mots(src: &str, i: usize) -> impl Iterator<Item = (usize, &str, bool)> {
+    let mut l = Lexer::neuf(src, i);
+    std::iter::from_fn(move || {
+        if l.s[l.a] == 0 { return None }
+        let (a, c) = (l.a, l.cle);
+        Some(match l.nom() { Ok(m) => (a, m, true), _ => { let m = l.mot(); l.avance(); debug_assert!(c != 0); (a, m, false) } })
+    })
 }
 
 // ───────────────────────────── Arbre typé ─────────────────────────────
