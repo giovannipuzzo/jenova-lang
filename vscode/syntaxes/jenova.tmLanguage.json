@@ -52,13 +52,13 @@
     "type": {
       "begin": "\\btype\\b",
       "beginCaptures": { "0": { "name": "storage.type.struct.jenova" } },
-      "end": "(?=\\b(?:func|type)\\b)",
+      "end": "(?=\\b(?:func|type|require|ensure|down)\\b)",
       "patterns": [
         { "include": "#commentaire" },
         { "include": "#generiques" },
         {
           "begin": "\\{",
-          "end": "\\}|(?=\\b(?:func|type)\\b)",
+          "end": "\\}|(?=\\b(?:func|type|require|ensure|down)\\b)",
           "patterns": [
             { "include": "#commentaire" },
             { "match": "[\\p{L}_][\\p{L}\\p{N}_]*(?=\\s*:)", "name": "variable.other.property.jenova" },

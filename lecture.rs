@@ -52,7 +52,7 @@ fn unifie(p: T, t: T, s: &mut [Option<T>]) -> bool { // `p` cite les paramètres
 pub fn copie(t: T) -> bool { matches!(t, Ty::Int | Ty::Bool | Ty::Un(K::Ref, _)) }
 
 pub struct Champs<'a> { pub nom: &'a str, pub pos: Pos, fichier: usize, debut: usize, pub params: Vec<&'a str>, pub champs: Vec<(&'a str, T)> }
-pub struct Sig<'a> { pub nom: &'a str, fichier: usize, debut: usize, corps: usize, pub params: Vec<T>, pub generiques: Vec<&'a str> }
+pub struct Sig<'a> { pub nom: &'a str, fichier: usize, clauses: Option<usize>, debut: usize, corps: usize, pub params: Vec<T>, pub generiques: Vec<&'a str> }
 // Les fichiers se suivent dans un seul texte, chacun fini par sa marge : une position suffit donc à dire où l'on est.
 pub struct Fichier { pub nom: String, pub debut: usize, pub code: usize, pub fin: usize, pub utilise: Vec<usize> } // code : après les `using`
 #[derive(Default)]
@@ -219,6 +219,7 @@ mots_reserves! { USING "using" FUNC "func" TYPE "type" REQUIRE "require" ENSURE 
     RET "ret" WRITE "write" PUSH "push" POP "pop" APPEND "append" SWAP "swap" LOCK "lock" PAR "par" TRUE "true" FALSE "false" AND "and" OR "or" NOT "not"
     BOX "box" RC "rc" ARC "arc" CELL "cell" REFCELL "refcell" MUTEX "mutex" MUT "mut" CLONE "clone" OLD "old" INT "int" BOOL "bool" TEXT "text" VEC "vec" LEN "len"
     MAXINT "maxint" MININT "minint" }
+fn preuve(c: u64) -> bool { matches!(c, REQUIRE | ENSURE | DOWN) } // ce qui peut précéder `func`
 
 pub struct Lexer<'a> { src: &'a str, s: &'a [u8], i: usize, fin: usize, a: usize, cle: u64, bloc: usize, reste: u64, mots: u64, doubles: u64, a_part: u64 } // reste : débuts de mots pas encore lus dans le bloc
 impl<'a> Lexer<'a> {
@@ -344,11 +345,16 @@ pub fn utilise(src: &str, debut: usize) -> Res<(usize, Vec<(Pos, String)>)> { //
     }
     Ok((l.a, v))
 }
-pub fn sommaire<'a>(src: &'a str, fichiers: &'a [Fichier]) -> Res<Prog<'a>> { // 1. les noms de tous les fichiers, sans lire ni contrat ni corps
+pub fn sommaire<'a>(src: &'a str, fichiers: &'a [Fichier]) -> Res<Prog<'a>> { // 1. les noms de tous les fichiers, sans analyser ni contrat ni corps
     let mut g = Prog { src, fichiers, noms: vec![], defs: vec![], sigs: vec![], contrats: vec![], corps: vec![], groupe: vec![], verrou: vec![] };
     for (fichier, x) in fichiers.iter().enumerate() {
         let (mut l, mut noms) = (Lexer::neuf(src, x.code), Noms::default());
         loop {
+            let clauses = preuve(l.cle).then_some(l.a);
+            if clauses.is_some() { // ni accolade ni `func` dans un contrat : sa fonction est au premier `func` qui suit
+                while !matches!(l.cle, FUNC | TYPE | USING) && !matches!(l.s[l.a], b'{' | b'}' | 0) { l.avance() }
+                if l.cle != FUNC { l.manque("func")? }
+            }
             let f = l.cle == FUNC;
             if !f && l.cle != TYPE { break }
             l.avance();
@@ -356,7 +362,7 @@ pub fn sommaire<'a>(src: &'a str, fichiers: &'a [Fichier]) -> Res<Prog<'a>> { //
             let corps = l.saute()?;
             if f {
                 if noms.fonctions.insert(nom, g.sigs.len() as u32).is_some() { return err(pos, format!("`{nom}` est déjà définie")) }
-                g.sigs.push(Sig { nom, fichier, debut, corps, params: vec![], generiques: vec![] });
+                g.sigs.push(Sig { nom, fichier, clauses, debut, corps, params: vec![], generiques: vec![] });
             } else {
                 if noms.types.insert(nom, g.defs.len() as u32).is_some() { return err(pos, format!("le type `{nom}` est déjà défini")) }
                 g.defs.push(Champs { nom, pos, fichier, debut, params: vec![], champs: vec![] });
@@ -432,15 +438,19 @@ pub fn contrat<'a>(g: &Prog<'a>, k: usize) -> Res<(Vec<&'a str>, Arbre<'a>)> { /
     }
     if p.cle == cle(":") { return err(p.ici(), "une fonction ne renvoie rien : écrire le résultat dans un argument `&mut`") }
     p.x.params = p.x.noms.len();
+    if preuve(p.cle) { return err(p.ici(), format!("`{}` se place avant `func`", p.mot())) }
+    if p.cle != cle("{") { p.veut("{")? }
     let (mut req, mut ens) = (vec![], vec![]);
-    loop {
-        match p.cle {
-            REQUIRE => req.push(p.clause(Mode::Require, &Ty::Bool)?), ENSURE => ens.push(p.clause(Mode::Ensure, &Ty::Bool)?),
-            DOWN if p.x.down == 0 => p.x.down = p.clause(Mode::Require, &Ty::Int)?, _ => break,
+    if let Some(i) = g.sigs[k].clauses { // les paramètres sont connus : revenir lire ce qui précède `func`
+        p.l = Lexer::neuf(g.src, i);
+        loop {
+            match p.cle {
+                REQUIRE => req.push(p.clause(Mode::Require, &Ty::Bool)?), ENSURE => ens.push(p.clause(Mode::Ensure, &Ty::Bool)?),
+                DOWN if p.x.down == 0 => p.x.down = p.clause(Mode::Require, &Ty::Int)?, FUNC => break, _ => p.manque("func")?,
+            }
         }
     }
     p.x.req = p.liste(&req); p.x.ens = p.liste(&ens);
-    if p.cle != cle("{") { p.veut("{")? }
     Ok((p.generiques, p.x))
 }
 pub fn corps<'a>(g: &Prog<'a>, k: usize) -> Res<Arbre<'a>> { // 4. le corps de la fonction k
@@ -527,7 +537,7 @@ impl<'a, 'g> Parser<'a, 'g> {
     fn instr(&mut self) -> Res<Id> {
         let (p, c) = (self.ici(), self.cle);
         if c == cle("{") { return self.bloc() }
-        if matches!(c, VAL | WRITE | RET | IF | WHILE | PUSH | APPEND | SWAP | LOCK | PAR) { self.avance() }
+        if matches!(c, VAL | WRITE | RET | IF | PUSH | APPEND | SWAP | LOCK | PAR) { self.avance() }
         let n = match c {
             VAL => { let x = self.nom()?; self.veut("=")?; let e = self.valeur()?; let t = self.t(e); N::Val(self.declare(x, t), e) }
             WRITE => { let v = self.morceaux("write` affiche")?; N::Write(v) }
@@ -536,11 +546,14 @@ impl<'a, 'g> Parser<'a, 'g> {
                 let (c, a) = (self.typee(0, &Ty::Bool)?, self.bloc()?);
                 N::If(c, a, if !self.mange("else") { 0 } else if self.cle == IF { self.instr()? } else { self.bloc()? })
             }
-            WHILE => {
-                let (avant, c, mut inv, mut down) = (self.x.noms.len(), self.typee(0, &Ty::Bool)?, vec![], 0);
+            KEEP | DOWN | WHILE => { // les variables citées par `keep` et `down` servent jusqu'au bout de la boucle, comme celles du test
+                let (avant, mut inv, mut down) = (self.x.noms.len(), vec![], 0);
                 loop { match self.cle { KEEP => inv.push(self.clause(Mode::Keep, &Ty::Bool)?), DOWN if down == 0 => down = self.clause(Mode::Keep, &Ty::Int)?, _ => break } }
+                let q = self.ici(); self.veut("while")?;
+                let c = self.typee(0, &Ty::Bool)?;
+                if matches!(self.cle, KEEP | DOWN) { return err(self.ici(), format!("`{}` se place avant `while`", self.mot())) }
                 let (inv, b) = (self.liste(&inv), self.bloc()?);
-                self.prolonge(p, avant); N::While(c, inv, down, b)
+                self.prolonge(p, avant); return Ok(self.ajoute(N::While(c, inv, down, b), q, &Ty::Int));
             }
             PUSH => { // la valeur est évaluée d'abord, la place ensuite
                 let d = self.vers("push", |t| matches!(t, Ty::Un(K::Vec, _)))?; self.veut(",")?;

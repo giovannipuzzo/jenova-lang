@@ -3,7 +3,7 @@
 //
 //   prog  = { "using" nom { "." nom } }               (`using a.b` : les fonctions et les types de a/b.jnv)
 //           { "type" nom [ gen ] "{" [ nom ":" type { "," nom ":" type } ] "}"
-//           | "func" nom [ gen ] "(" [ param { "," param } ] ")" { "require" expr | "ensure" expr | "down" expr } bloc }
+//           | { "require" expr | "ensure" expr | "down" expr } "func" nom [ gen ] "(" [ param { "," param } ] ")" bloc }
 //   gen   = "[" nom { "," nom } "]"
 //   param = nom ":" "&" [ "mut" ] type                  (toujours par référence, rien n'est renvoyé)
 //   type  = "int" | "bool" | "text" | nom [ "[" type { "," type } "]" ]
@@ -11,7 +11,7 @@
 //   bloc  = "{" { instr } [ "ret" ] "}"
 //   instr = "val" nom "=" valeur | place "=" valeur | "swap" place "," place | "push" place "," valeur | bloc
 //         | "write" expr { "," expr } | "append" place "," expr { "," expr } | appel | "par" "{" { appel } "}"
-//         | "if" expr bloc [ "else" ( if | bloc ) ] | "while" expr { "keep" expr | "down" expr } bloc
+//         | "if" expr bloc [ "else" ( if | bloc ) ] | { "keep" expr | "down" expr } "while" expr bloc
 //         | "lock" nom "=" place bloc
 //   appel = nom "(" [ valeur { "," valeur } ] ")"        valeur = expr | "pop" place
 //   expr  = unaire { op expr }                                    (op par priorité, « Pratt »)

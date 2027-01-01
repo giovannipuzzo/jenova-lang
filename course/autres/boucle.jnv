@@ -1,6 +1,7 @@
 func main() {
   val i = 0
   val s = 0
-  while i < 100000000 keep 0 <= i and 0 <= s and s < 1000003 { s = (s + i * 7) % 1000003  i = i + 1 }
+  keep 0 <= i and 0 <= s and s < 1000003
+  while i < 100000000 { s = (s + i * 7) % 1000003  i = i + 1 }
   write s, "\n"
 }

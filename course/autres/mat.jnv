@@ -1,17 +1,19 @@
 # produit de deux matrices 500 x 500, modulo un premier
-func produit(a: &vec int, b: &vec int, c: &mut vec int, n: &int)
-  require 1 <= n^ and n^ <= 500 and a.len == n^ * n^ and b.len == n^ * n^ and c.len == n^ * n^
-  require all k in 0..a.len: 0 <= a[k] and a[k] < 1009
-  require all k in 0..b.len: 0 <= b[k] and b[k] < 2003
-  ensure c.len == old c.len
-{
+require 1 <= n^ and n^ <= 500 and a.len == n^ * n^ and b.len == n^ * n^ and c.len == n^ * n^
+require all k in 0..a.len: 0 <= a[k] and a[k] < 1009
+require all k in 0..b.len: 0 <= b[k] and b[k] < 2003
+ensure c.len == old c.len
+func produit(a: &vec int, b: &vec int, c: &mut vec int, n: &int) {
   val i = 0
-  while i < n^ keep 0 <= i and i <= n^ and c.len == old c.len {
+  keep 0 <= i and i <= n^ and c.len == old c.len
+  while i < n^ {
     val j = 0
-    while j < n^ keep 0 <= j and c.len == old c.len {
+    keep 0 <= j and c.len == old c.len
+    while j < n^ {
       val s = 0
       val k = 0
-      while k < n^ keep 0 <= k and 0 <= s and s < 1000003 {
+      keep 0 <= k and 0 <= s and s < 1000003
+      while k < n^ {
         val x = a[i * n^ + k]
         val y = b[k * n^ + j]
         s = (s + x * y) % 1000003
@@ -23,16 +25,19 @@ func produit(a: &vec int, b: &vec int, c: &mut vec int, n: &int)
     i = i + 1
   }
 }
+
 func main() {
   val n = 500
   val a = [0; n * n]
   val b = [0; n * n]
   val c = [0; n * n]
   val k = 0
-  while k < a.len keep 0 <= k and a.len == n * n and b.len == a.len and (all z in 0..k: 0 <= a[z] and a[z] < 1009) and (all z in 0..k: 0 <= b[z] and b[z] < 2003) { a[k] = k % 1009 b[k] = k % 2003 k = k + 1 }
+  keep 0 <= k and a.len == n * n and b.len == a.len and (all z in 0..k: 0 <= a[z] and a[z] < 1009) and (all z in 0..k: 0 <= b[z] and b[z] < 2003)
+  while k < a.len { a[k] = k % 1009 b[k] = k % 2003 k = k + 1 }
   produit(&a, &b, &mut c, &n)
   val h = 0
   k = 0
-  while k < c.len keep 0 <= k and -1000003 < h and h < 1000003 { h = (h * 31 + c[k] % 1000003) % 1000003 k = k + 1 }
+  keep 0 <= k and -1000003 < h and h < 1000003
+  while k < c.len { h = (h * 31 + c[k] % 1000003) % 1000003 k = k + 1 }
   write h, "\n"
 }

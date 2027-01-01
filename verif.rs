@@ -520,7 +520,7 @@ impl<'a, 'g> Verif<'a, 'g> {
         self.invariants(inv, Some((p, "après un tour de boucle")))?;
         if self.sec { return Ok(sortie) }
         for (&m, a) in mesures.iter().zip(&avant) { let b = self.ecart(m)?; if self.prouve(&F::Et(vec![le(&cst(0), a), lt(&b, a)])) { return Ok(sortie) } }
-        err(p, format!("preuve impossible : la boucle se termine ({})", if down != 0 { "`down` doit rester positif et baisser à chaque tour" } else { "ajouter `down` et un entier positif qui baisse à chaque tour" }))
+        err(p, format!("preuve impossible : la boucle se termine ({})", if down != 0 { "`down` doit rester positif et baisser à chaque tour" } else { "ajouter `down` avant `while`, avec un entier positif qui baisse à chaque tour" }))
     }
     fn ecarts(&self, e: Id, r: &mut Vec<(Id, Id)>) { // (a, b) se lit a - b
         if let N::Bin(op, a, b) = self.a.n[e as usize] {

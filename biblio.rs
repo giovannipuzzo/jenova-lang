@@ -12,7 +12,7 @@ fn accepte(fichiers: &[(&str, &str)], attendu: &str) { assert_eq!(essaie(fichier
 fn refuse(fichiers: &[(&str, &str)], motif: &str) {
     match essaie(fichiers) { Ok(_) => panic!("accepté à tort (attendu : {motif})\n{fichiers:?}"), Err(m) => assert!(m.contains(motif), "mauvais motif, attendu « {motif} » :\n{m}\n{fichiers:?}") }
 }
-const INV: &str = "func inverse(a: &int, r: &mut int) require a^ > 0 ensure r^ == 100 / a^ { r^ = 100 / a^ }";
+const INV: &str = "require a^ > 0 ensure r^ == 100 / a^ func inverse(a: &int, r: &mut int) { r^ = 100 / a^ }";
 
 #[test]
 fn using_appel_et_contrat() {
@@ -23,15 +23,15 @@ fn using_appel_et_contrat() {
     refuse(&[("p.jnv", "func main() { val r = 0 inverse(&5, &mut r) }"), ("inv.jnv", INV)], "fonction inconnue `inverse`");
     // génériques, types et valeurs passent aussi d'un fichier à l'autre
     accepte(&[("p.jnv", "using g func main() { val a = Paire(1, \"x\") val b = Paire(2, \"y\") echange(&mut a, &mut b) montre(&a) }"),
-              ("g.jnv", "type Paire { n: int, t: text } func echange[T](x: &mut T, y: &mut T) ensure x^ == old y^ and y^ == old x^ { swap x^, y^ } func montre(p: &Paire) { write p.n, p.t }")], "2y");
+              ("g.jnv", "type Paire { n: int, t: text } ensure x^ == old y^ and y^ == old x^ func echange[T](x: &mut T, y: &mut T) { swap x^, y^ } func montre(p: &Paire) { write p.n, p.t }")], "2y");
 }
 
 #[test]
 fn using_tout_est_prouve() {
     // une bibliothèque n'est jamais crue sur parole, même si rien ne l'appelle ; l'erreur dit dans quel fichier
     refuse(&[("p.jnv", "using b func main() { }"), ("b.jnv", "# b\n\nfunc f(a: &int) {\n  write 1 / a^ }")], "dans b.jnv, ligne 4, colonne 11 : preuve impossible : diviseur");
-    refuse(&[("p.jnv", "using x.b func main() { }"), ("x/b.jnv", "func f(a: &int) ensure a^ > 0 { }")], "dans x/b.jnv, ligne 1, ");
-    refuse(&[("p.jnv", "using b func main() { }"), ("b.jnv", "func f(a: &int) require a^ > 0 and a^ < 0 { }")], "dans b.jnv, ligne 1, colonne 25 : contrat impossible");
+    refuse(&[("p.jnv", "using x.b func main() { }"), ("x/b.jnv", "ensure a^ > 0 func f(a: &int) { }")], "dans x/b.jnv, ligne 1, ");
+    refuse(&[("p.jnv", "using b func main() { }"), ("b.jnv", "require a^ > 0 and a^ < 0 func f(a: &int) { }")], "dans b.jnv, ligne 1, colonne 9 : contrat impossible");
     refuse(&[("p.jnv", "using b func main() { }"), ("b.jnv", "func f() { 1 + }")], "dans b.jnv, ligne 1, colonne 12 : nom attendu");
     refuse(&[("p.jnv", "using b func main() { }"), ("b.jnv", "\ntype A { a: A }")], "dans b.jnv, ligne 2, ");
     refuse(&[("p.jnv", "using b func main() { f() }"), ("b.jnv", "func f() { g() } func g() { f() }")], "s'appelle en rond");
@@ -111,7 +111,7 @@ const SORTING: &str = include_str!("biblio/sorting.jnv");
 fn liste(v: &[i64]) -> String { v.iter().map(|x| if *x == i64::MIN { "minint".into() } else { x.to_string() }).collect::<Vec<_>>().join(", ") }
 
 fn petites_listes(tri: &str) { // toutes les listes de 0 à 6 valeurs, à l'ordre près : ce sont les cas de l'insertion
-    let mut src = format!("using biblio.sorting func essai(v: &mut vec int) {{ {tri}(v) val i = 0 while i < v.len keep 0 <= i {{ write v[i], \" \" i = i + 1 }} write \"\\n\" }} func main() {{ val v = vec int essai(&mut v)\n");
+    let mut src = format!("using biblio.sorting func essai(v: &mut vec int) {{ {tri}(v) val i = 0 keep 0 <= i while i < v.len {{ write v[i], \" \" i = i + 1 }} write \"\\n\" }} func main() {{ val v = vec int essai(&mut v)\n");
     let mut attendu = "\n".to_string();
     for n in 1..=6u32 {
         for k in 0..(n as i64).pow(n) {
@@ -144,7 +144,7 @@ fn formes() -> Vec<Vec<i64>> { // toutes les formes de listes, autour des seuils
     listes
 }
 fn comme_rust(tete: &str, appel: &str, biblio: &[(&str, &str)]) { // `appel` trie v ; le résultat est comparé à celui de Rust
-    let mut src = format!("{tete} func essai(v: &mut vec int) {{ {appel} val i = 0 while i < v.len keep 0 <= i {{ write v[i], \" \" i = i + 1 }} write \"\\n\" }} func main() {{\n");
+    let mut src = format!("{tete} func essai(v: &mut vec int) {{ {appel} val i = 0 keep 0 <= i while i < v.len {{ write v[i], \" \" i = i + 1 }} write \"\\n\" }} func main() {{\n");
     let mut attendu = String::new();
     for mut v in formes() { src += &format!("essai(&mut [{}])\n", liste(&v)); v.sort(); attendu += &v.iter().map(|x| format!("{x} ")).collect::<String>(); attendu.push('\n') }
     src.push('}');
@@ -181,8 +181,8 @@ fn timsorted_sabote() { // chaque erreur glissée dans la bibliothèque doit êt
         ("v[j] < t[i] { v[o]", "v[j] > t[i] { v[o]"), ("if j < b^ and v[j] < t[i]", "if v[j] < t[i]"), ("v[j] < t[i] { v[o] = v[j] j = j + 1 }", "v[j] < t[i] { v[o] = v[j] j = j + 2 }"),
         ("else { v[o] = t[i] i = i + 1 }", "else { v[o] = t[i] }"), ("val o = a^ ", "val o = a^ + 1 "), ("t[j - 1] < v[i - 1]", "t[j - 1] > v[i - 1]"), ("if a^ < i and t[j - 1]", "if a^ <= i and t[j - 1]"),
         ("i = i - 1 v[o] = v[i] }", "v[o] = v[i] i = i - 1 }"), ("{ t[i] = v[a^ + i] i = i + 1 }", "{ t[i] = v[i] i = i + 1 }"), ("{ t[i] = v[m^ + i] i = i + 1 }", "{ i = i + 1 }"),
-        ("v[j - 1] > x\n", "v[j - 1] < x\n"), ("    v[j] = x\n", ""), ("while j > a^ and v[j - 1] > x", "while j >= a^ and v[j - 1] > x"), ("{ v[j] = v[j - 1] j = j - 1 }", "{ v[j - 1] = v[j] j = j - 1 }"),
-        ("if v[m^ - 1] <= v[m^] { ret }", "if v[a^] <= v[m^] { ret }"), ("if m^ - a^ <= b^ - m^ {", "if m^ - a^ >= b^ - m^ {"), ("swap v[g], v[d] g = g + 1", "g = g + 1"), ("while g < d\n", "while g < d - 1\n"),
+        ("v[j - 1] > x {", "v[j - 1] < x {"), ("    v[j] = x\n", ""), ("while j > a^ and v[j - 1] > x", "while j >= a^ and v[j - 1] > x"), ("{ v[j] = v[j - 1] j = j - 1 }", "{ v[j - 1] = v[j] j = j - 1 }"),
+        ("if v[m^ - 1] <= v[m^] { ret }", "if v[a^] <= v[m^] { ret }"), ("if m^ - a^ <= b^ - m^ {", "if m^ - a^ >= b^ - m^ {"), ("swap v[g], v[d] g = g + 1", "g = g + 1"), ("while g < d {", "while g < d - 1 {"),
         ("if j < v.len and v[j] < v[j - 1] {", "if v[j] < v[j - 1] {"), ("  b^ = j\n", "  b^ = v.len\n"), ("val t = [0; n / 2]", "val t = [0; n / 3]"), ("{ m = pop s fusionne(v, &mut t, &g, &m, &b) }", "{ m = pop s }"),
         ("fusionne(v, &mut t, &g, &m, &b)", "fusionne(v, &mut t, &m, &g, &b)"), ("fusionne(v, &mut t, &g, &m, &b)", "fusionne(v, &mut t, &0, &m, &b)"), ("{ encore = 0 }", "{ }"), ("if b == n or p <= b - m", "if p <= b - m"),
         ("insere(v, &a, &b, &c) b = c", "b = c"), ("insere(v, &a, &b, &c) b = c", "insere(v, &0, &b, &c) b = c"), ("    push s, a\n", ""), ("  if b == n { ret }  ", "  if b > 1 { ret }  "), ("if n <= 20 { insere(v, &0, &b, &n) ret }", "if n <= 20 { ret }"),
@@ -240,7 +240,7 @@ fn matrice(n: i64, d: i64) -> i64 { // F(n) % d par les puissances de la matrice
 fn fibonacci_dans_un_int() {
     let attendu: String = (0..=92).map(|n| additions(n) + " ").collect();
     assert!(attendu.ends_with(" 7540113804746346429 "));
-    calcule("func main() { val n = 0 while n <= 92 keep 0 <= n { val r = -1 fibonacci(&n, &mut r) write r, \" \" n = n + 1 } }", &attendu);
+    calcule("func main() { val n = 0 keep 0 <= n while n <= 92 { val r = -1 fibonacci(&n, &mut r) write r, \" \" n = n + 1 } }", &attendu);
 }
 #[test]
 fn fibonacci_reste_exact() { // tous les petits n, là où la méthode change, puis jusqu'au plus grand `int`
@@ -248,7 +248,7 @@ fn fibonacci_reste_exact() { // tous les petits n, là où la méthode change, p
     let ds = [1, 2, 3, 5, 10, 97, 999_999_999, 1_000_000_000, 1_000_000_007, 1_000_000_008, 1_000_000_009, 1_000_000_010, (1 << 31) - 1, 1 << 31];
     assert_eq!((matrice(30, 1_000_000), matrice(92, i64::MAX)), (832_040, 7_540_113_804_746_346_429));
     let attendu: String = ds.iter().flat_map(|&d| ns.iter().map(move |&n| format!("{} ", matrice(n, d)))).collect();
-    calcule(&format!("func main() {{ val ds = [{}] val ns = [{}] val i = 0 while i < ds.len keep 0 <= i {{ val j = 0 while j < ns.len keep 0 <= j and 0 <= i and i < ds.len {{
+    calcule(&format!("func main() {{ val ds = [{}] val ns = [{}] val i = 0 keep 0 <= i while i < ds.len {{ val j = 0 keep 0 <= j and 0 <= i and i < ds.len while j < ns.len {{
         val r = -1 if ns[j] >= 0 and ds[i] >= 1 and ds[i] <= 2147483648 {{ fibonacci_reste(&ns[j], &ds[i], &mut r) }} write r, \" \" j = j + 1 }} i = i + 1 }} }}", liste(&ds), liste(&ns)), &attendu);
 }
 #[test]
@@ -257,7 +257,7 @@ fn fibonacci_grand_exact() { // tous les chiffres, zéros intérieurs compris, �
     let attendu: String = ns.iter().map(|&n| additions(n) + "\n").collect();
     assert!(attendu.contains("\n354224848179261915075\n")); // F(100)
     let v: Vec<i64> = ns.iter().map(|&n| n as i64).collect();
-    calcule(&format!("func main() {{ val ns = [{}] val v = [7, 7, 7] val j = 0 while j < ns.len keep 0 <= j {{ if ns[j] >= 0 {{ fibonacci_grand(&ns[j], &mut v) ecrit_grand(&v) write \"\\n\" }} j = j + 1 }} }}", liste(&v)), &attendu);
+    calcule(&format!("func main() {{ val ns = [{}] val v = [7, 7, 7] val j = 0 keep 0 <= j while j < ns.len {{ if ns[j] >= 0 {{ fibonacci_grand(&ns[j], &mut v) ecrit_grand(&v) write \"\\n\" }} j = j + 1 }} }}", liste(&v)), &attendu);
 }
 #[test]
 fn arithmetiques_contrats() {

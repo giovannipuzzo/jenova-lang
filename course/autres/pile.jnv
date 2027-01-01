@@ -1,22 +1,25 @@
-func empile(v: &mut vec int, x: &int)
-  ensure v.len == old v.len + 1
-{ push v, x^ }
-func somme(v: &mut vec int, r: &mut int)
-  require 0 <= r^ and r^ < 1000003
-  ensure v.len == 0 and 0 <= r^ and r^ < 1000003
-{
-  while v.len > 0 keep 0 <= r^ and r^ < 1000003 {
+ensure v.len == old v.len + 1
+func empile(v: &mut vec int, x: &int) { push v, x^ }
+
+require 0 <= r^ and r^ < 1000003
+ensure v.len == 0 and 0 <= r^ and r^ < 1000003
+func somme(v: &mut vec int, r: &mut int) {
+  keep 0 <= r^ and r^ < 1000003
+  while v.len > 0 {
     val x = pop v
     if x > 0 { r^ = (r^ + x % 1000003) % 1000003 }
   }
 }
+
 func main() {
   val v = vec int
   val r = 0
   val t = 0
-  while t < 200 keep 0 <= t and v.len == 0 and 0 <= r and r < 1000003 {
+  keep 0 <= t and v.len == 0 and 0 <= r and r < 1000003
+  while t < 200 {
     val i = 0
-    while i < 100000 keep 0 <= i and v.len == i { empile(&mut v, &i) i = i + 1 }
+    keep 0 <= i and v.len == i
+    while i < 100000 { empile(&mut v, &i) i = i + 1 }
     somme(&mut v, &mut r)
     t = t + 1
   }

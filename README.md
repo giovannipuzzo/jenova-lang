@@ -7,22 +7,20 @@ Un petit langage de programmation qui **prouve chaque programme avant de le lanc
 
 ## L'idée
 
-Une fonction annonce ce qu'elle exige (`require`) et ce qu'elle promet (`ensure`). Le compilateur vérifie les deux par le calcul, avant d'exécuter la moindre instruction.
+Une fonction annonce ce qu'elle exige (`require`) et ce qu'elle promet (`ensure`). Le compilateur vérifie les deux par le calcul, avant d'exécuter la moindre instruction. Les preuves s'écrivent toujours juste avant ce qu'elles décrivent : avant `func` pour une fonction, avant `while` pour une boucle.
 
 ```nim
-func moyenne(somme: &int, n: &int, r: &mut int)
-  require n^ > 0                       # ce que l'appelant doit garantir
-  ensure r^ == somme^ / n^             # ce que la fonction promet
-{ r^ = somme^ / n^ }
+require n^ > 0                         # ce que l'appelant doit garantir
+ensure r^ == somme^ / n^               # ce que la fonction promet
+func moyenne(somme: &int, n: &int, r: &mut int) { r^ = somme^ / n^ }
 
 func main() {
   val notes = [12, 17, 15]
   val s = 0
   val i = 0
-  while i < notes.len
-    keep 0 <= i and 0 <= s and s <= 20 * i
-    keep all k in 0..notes.len: 0 <= notes[k] and notes[k] <= 20
-  {
+  keep 0 <= i and 0 <= s and s <= 20 * i
+  keep all k in 0..notes.len: 0 <= notes[k] and notes[k] <= 20
+  while i < notes.len {
     s = s + notes[i]
     i = i + 1
   }
@@ -35,7 +33,7 @@ func main() {
 Ce programme écrit `moyenne : 14`. Si la liste `notes` est vide (`val notes = vec int`), il ne démarre pas :
 
 ```
-ligne 18, colonne 3 : preuve impossible : require `n^ > 0` de `moyenne`
+ligne 16, colonne 3 : preuve impossible : require `n^ > 0` de `moyenne`
   |   moyenne(&s, &notes.len, &mut r)
   |   ^
 ```
@@ -166,7 +164,7 @@ rustc --edition 2024 -O jenova.rs -o jenova.exe
 | `jenova fichier.jnv --verifier` | prouve seulement |
 | `jenova fichier.jnv --temoin` | lance dans l'interpréteur qui recontrôle tout, lentement |
 
-[`demo.jnv`](demo.jnv) montre presque tout le langage en 120 lignes, et [`using.jnv`](using.jnv) l'emploi d'une bibliothèque.
+[`demo.jnv`](demo.jnv) montre presque tout le langage en 110 lignes, et [`using.jnv`](using.jnv) l'emploi d'une bibliothèque.
 
 **Couleurs dans VS Code :**
 
@@ -182,8 +180,9 @@ Sur GitHub, qui ne connaît pas Jénova, les fichiers `.jnv` empruntent les coul
 |---|---|
 | déclarer une variable | `val x = 5` |
 | lire ou écrire à travers une référence | `r^` |
-| exiger, promettre | `require`, `ensure` |
-| aider à prouver une boucle | `keep` (reste vrai à chaque tour), `down` (baisse à chaque tour) |
+| exiger, promettre | `require`, `ensure`, avant `func` |
+| aider à prouver une boucle | `keep` (reste vrai à chaque tour), `down` (baisse à chaque tour), avant `while` |
+| prouver qu'une fonction qui s'appelle elle-même finit | `down` (baisse à chaque appel), avant `func` |
 | parler de tout un tableau | `all k in 0..v.len: v[k] >= 0` |
 | parler de la valeur à l'entrée | `old v.len` |
 | sortir d'une fonction | `ret`, sans valeur : le résultat passe par un `&mut` |
@@ -215,9 +214,8 @@ func main() {
   bilan(&mut notes)
 }
 
-func bilan(v: &mut vec int)
-  require v.len == 3
-{
+require v.len == 3
+func bilan(v: &mut vec int) {
   timsorted(v)
   if v[0] > 0 { write 1000 / v[2], "\n" }
 }
@@ -304,7 +302,7 @@ rustc --edition 2024 -O --test jenova.rs -o tests.exe
 .\tests.exe
 ```
 
-Il y a 86 tests. Certains fabriquent des programmes au hasard et essaient toutes les courtes suites d'instructions possibles. Chaque programme accepté tourne deux fois, en code machine et dans l'interpréteur de contrôle, et les deux résultats doivent être identiques. D'autres soumettent au prouveur des énoncés au hasard et cherchent un contre-exemple à chaque « prouvé », ou glissent 79 erreurs dans les deux bibliothèques et vérifient que chacune est refusée.
+Il y a 87 tests. Certains fabriquent des programmes au hasard et essaient toutes les courtes suites d'instructions possibles. Chaque programme accepté tourne deux fois, en code machine et dans l'interpréteur de contrôle, et les deux résultats doivent être identiques. D'autres soumettent au prouveur des énoncés au hasard et cherchent un contre-exemple à chaque « prouvé », ou glissent 79 erreurs dans les deux bibliothèques et vérifient que chacune est refusée.
 
 ## Limites
 

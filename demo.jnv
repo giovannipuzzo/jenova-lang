@@ -2,29 +2,27 @@
 # Tout argument passe par référence : `&` se lit, `&mut` s'écrit. Une fonction ne renvoie rien.
 # Indices, divisions, débordements, fins de boucle : tout est prouvé avant de lancer, rien n'est testé pendant.
 
-# ── 1. Preuves : `require` et `ensure`, jusqu'au contenu des `vec` ──
-func carres(v: &mut vec int)
-  require v.len <= 1000000                       # sans cette ligne : « `*` tient sur 64 bits » refusé
-  ensure v.len == old v.len
-  ensure all k in 0..v.len: v[k] == k * k
-{
+# ── 1. Preuves : `require` et `ensure` avant `func`, `keep` avant `while`, jusqu'au contenu des `vec` ──
+require v.len <= 1000000                         # sans cette ligne : « `*` tient sur 64 bits » refusé
+ensure v.len == old v.len
+ensure all k in 0..v.len: v[k] == k * k
+func carres(v: &mut vec int) {
   val i = 0
-  while i < v.len
-    keep 0 <= i and i <= v.len and v.len == old v.len
-    keep all k in 0..i: v[k] == k * k
-  {
+  keep 0 <= i and i <= v.len and v.len == old v.len
+  keep all k in 0..i: v[k] == k * k
+  while i < v.len {
     v[i] = i * i
     i = i + 1
   }
 }
 
 # Recherche dichotomique : le résultat est le bon, et la boucle finit (`haut - bas` baisse à chaque tour).
-func cherche(v: &vec int, x: &int, ou: &mut int)
-  ensure ou^ == -1 or 0 <= ou^ and ou^ < v.len and v[ou^] == x^
-{
+ensure ou^ == -1 or 0 <= ou^ and ou^ < v.len and v[ou^] == x^
+func cherche(v: &vec int, x: &int, ou: &mut int) {
   val bas = 0
   val haut = v.len
-  while bas < haut keep 0 <= bas and haut <= v.len {
+  keep 0 <= bas and haut <= v.len
+  while bas < haut {
     val m = bas + (haut - bas) / 2
     if v[m] == x^ { ou^ = m ret }                # `ret` : sortie anticipée, sans valeur
     if v[m] < x^ { bas = m + 1 } else { haut = m }
@@ -33,43 +31,39 @@ func cherche(v: &vec int, x: &int, ou: &mut int)
 }
 
 # Récursion : `down` donne une mesure positive qui baisse à chaque appel.
-func compte(n: &int)
-  require n^ >= 0
-  down n^
-{ write n^, " " if n^ > 0 { compte(&(n^ - 1)) } }
+require n^ >= 0
+down n^
+func compte(n: &int) { write n^, " " if n^ > 0 { compte(&(n^ - 1)) } }
 
 # ── 2. Types, textes et génériques ──
 type Eleve { nom: text, note: int }
 type Paire[A, B] { a: A, b: B }
 
-func echange[T](x: &mut T, y: &mut T)
-  ensure x^ == old y^ and y^ == old x^
-{ swap x^, y^ }
+ensure x^ == old y^ and y^ == old x^
+func echange[T](x: &mut T, y: &mut T) { swap x^, y^ }
 
-func premier(v: &vec Eleve, r: &mut int)
-  require v.len > 0
-  ensure 0 <= r^ and r^ < v.len
-  ensure all k in 0..v.len: v[k].note <= v[r^].note
-{
+require v.len > 0
+ensure 0 <= r^ and r^ < v.len
+ensure all k in 0..v.len: v[k].note <= v[r^].note
+func premier(v: &vec Eleve, r: &mut int) {
   r^ = 0
   val i = 1
-  while i < v.len
-    keep 1 <= i and i <= v.len and 0 <= r^ and r^ < v.len
-    keep all k in 0..i: v[k].note <= v[r^].note
-  {
+  keep 1 <= i and i <= v.len and 0 <= r^ and r^ < v.len
+  keep all k in 0..i: v[k].note <= v[r^].note
+  while i < v.len {
     if v[i].note > v[r^].note { r^ = i }
     i = i + 1
   }
 }
 
 # ── 3. Threads : `mutex` se partage, et un seul `lock` à la fois écarte tout interblocage ──
-func somme(v: &vec int, de: &int, a: &int, total: &mutex int)
-  require 0 <= de^ and de^ <= a^ and a^ <= v.len and v.len <= 1000000
-  require all k in 0..v.len: 0 <= v[k] and v[k] <= 1000000000000
-{
+require 0 <= de^ and de^ <= a^ and a^ <= v.len and v.len <= 1000000
+require all k in 0..v.len: 0 <= v[k] and v[k] <= 1000000000000
+func somme(v: &vec int, de: &int, a: &int, total: &mutex int) {
   val s = 0
   val i = de^
-  while i < a^ keep de^ <= i and i <= a^ and 0 <= s and s <= 1000000000000 * i {
+  keep de^ <= i and i <= a^ and 0 <= s and s <= 1000000000000 * i
+  while i < a^ {
     s = s + v[i]
     i = i + 1
   }

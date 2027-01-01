@@ -6,9 +6,8 @@ func main() {
   bilan(&mut notes)
 }
 
-func bilan(v: &mut vec int)
-  require v.len == 3
-{
+require v.len == 3
+func bilan(v: &mut vec int) {
   timsorted(v)
   # `timsorted` promet une liste triée, de même longueur. Si la première note dépasse 0, la dernière aussi :
   # diviser par elle est donc prouvé sans danger, pour toutes les listes possibles.
