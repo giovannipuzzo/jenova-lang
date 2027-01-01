@@ -177,7 +177,7 @@ Sur GitHub, qui ne connaît pas Jénova, les fichiers `.jnv` empruntent les coul
 
 ## Faire travailler une IA sur un grand projet
 
-`--impact` dit quels fichiers ouvrir pour un changement, ou pour plusieurs à la fois. L'IA n'a donc pas à lire tout le projet. Par exemple, pour changer `timsorted` et `bilan` dans ce dépôt (le `[…]` remplace d'autres contrats) :
+`--impact` dit quels fichiers ouvrir pour un changement, ou pour plusieurs à la fois. L'IA n'a donc pas à lire tout le projet. Par exemple, pour changer `timsorted` et `bilan` dans ce dépôt (chaque `[…]` remplace des lignes du même genre) :
 
 ```text
 > .\jenova.exe --impact timsorted bilan
@@ -188,6 +188,10 @@ timsorted, dans biblio/sorting.jnv, lignes 107 à 156
     bilan, dans using.jnv, lignes 9 à 16 : ligne 11
   appelle :
     […]
+  cité aussi dans :
+    […]
+    biblio.rs, lignes 106, 109, 127, 155, 165 et 4 autres
+    […]
 
 bilan, dans using.jnv, lignes 9 à 16
   appelée par :
@@ -197,23 +201,28 @@ bilan, dans using.jnv, lignes 9 à 16
       ensure v.len == old v.len
       ensure all k in 1..v.len: v[k - 1] <= v[k]
       func timsorted(v: &mut vec int)
+  cité aussi dans :
+    […]
 
 À ouvrir : biblio/sorting.jnv, using.jnv
 Si le nom, les arguments ou le contrat changent, aussi : course/fusion.jnv
 3 fichiers .jnv sur 12 ; les autres n'ont pas à être lus.
+À lancer avant et après, pour comparer le résultat : course/fusion.jnv, using.jnv
 ```
 
-- **Où chercher :** la commande regarde tous les fichiers `.jnv` du dossier où l'on est et de ses sous-dossiers.
+- **Où chercher :** la commande regarde le dossier où l'on est et ses sous-dossiers.
 - **Quoi lire :** la réponse donne les lignes de chaque fonction, et le contrat de celles qu'elle appelle. Il est donc inutile d'ouvrir leurs fichiers.
+- **Ce que le contrat ne dit pas :** si seul le corps d'une fonction change, les preuves des autres restent valables, mais un texte affiché peut changer. La dernière ligne donne les programmes qui finissent par appeler la fonction : les lancer avant et après, puis comparer, montre la différence.
+- **Autres fichiers :** « cité aussi dans » donne les lignes du README, des scripts ou des tests où le nom apparaît.
 - **Nom inconnu :** avec un mot de la demande, comme `jenova --impact pivot`, la réponse dit quelles fonctions en parlent.
 - **Même nom dans plusieurs fichiers :** `sorting.timsorted` désigne celle de `sorting.jnv`.
 - **Projet en chantier :** la commande marche aussi quand des fichiers ne se compilent plus.
 
-Sur un projet fabriqué de 5 050 fichiers, la réponse arrive en un quart de seconde environ.
+Sur un projet fabriqué de 5 050 fichiers `.jnv` et 1 000 autres, la réponse arrive en un tiers de seconde environ.
 
 Pour qu'une IA le fasse à chaque demande, la règle est écrite dans [`AGENTS.md`](AGENTS.md), que lit Codex, et reprise par [`CLAUDE.md`](CLAUDE.md), que lit Claude Code. Dans un autre projet Jénova, copier ces deux fichiers, sans la partie « Dans ce dépôt ».
 
-**Limites :** `--impact` suit les noms, pas le sens. Si le corps d'une fonction change sans que son contrat change, les preuves des autres restent valables, mais un effet que le contrat ne dit pas, comme un texte affiché, est à vérifier soi-même. Les fichiers qui ne sont pas en `.jnv` ne sont pas regardés.
+**Limites :** comparer des résultats ne montre que les cas que les programmes essaient vraiment. Hors des fichiers `.jnv`, la commande cherche le mot, sans savoir s'il désigne bien la fonction. Elle n'y lit ni les images, ni les dossiers cachés, `node_modules`, `target` et `__pycache__`, et signale sans les lire les textes de plus de 4 Mo.
 
 ## Le langage en bref
 
@@ -335,7 +344,7 @@ Dans les deux bibliothèques, un commentaire en tête de chaque fonction importa
 | [`biblio/Arithmétiques.jnv`](biblio/Arithm%C3%A9tiques.jnv) | Fibonacci, en Jénova |
 | [`tests.rs`](tests.rs), [`limites.rs`](limites.rs), [`hasard.rs`](hasard.rs), [`biblio.rs`](biblio.rs) | tests |
 
-Le compilateur fait environ 3 700 lignes de Rust, sans compter les tests.
+Le compilateur fait environ 3 800 lignes de Rust, sans compter les tests.
 
 ## Tests
 
@@ -344,7 +353,7 @@ rustc --edition 2024 -O --test jenova.rs -o tests.exe
 .\tests.exe
 ```
 
-Il y a 95 tests. Certains fabriquent des programmes au hasard et essaient toutes les courtes suites d'instructions possibles. Chaque programme accepté tourne deux fois, en code machine et dans l'interpréteur de contrôle, et les deux résultats doivent être identiques. D'autres soumettent au prouveur des énoncés au hasard et cherchent un contre-exemple à chaque « prouvé », ou glissent 79 erreurs dans les deux bibliothèques et vérifient que chacune est refusée.
+Il y a 97 tests. Certains fabriquent des programmes au hasard et essaient toutes les courtes suites d'instructions possibles. Chaque programme accepté tourne deux fois, en code machine et dans l'interpréteur de contrôle, et les deux résultats doivent être identiques. D'autres soumettent au prouveur des énoncés au hasard et cherchent un contre-exemple à chaque « prouvé », ou glissent 79 erreurs dans les deux bibliothèques et vérifient que chacune est refusée.
 
 ## Limites
 

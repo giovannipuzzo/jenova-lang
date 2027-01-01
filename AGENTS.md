@@ -11,10 +11,13 @@
 
    Si un nom n'est pas connu, donner à sa place un mot de la demande : la réponse dit quelles fonctions en parlent. Relancer ensuite avec leurs noms.
 3. **Ouvrir** seulement les fichiers « À ouvrir », aux lignes indiquées. Les contrats des fonctions appelées et les champs des types utilisés sont déjà dans la réponse.
-4. **Suivre les conséquences.** Si un nom, des arguments, un contrat ou des champs changent, ouvrir aussi les fichiers de la ligne « Si … changent, aussi ». Si le contrat d'une autre fonction doit changer à son tour, relancer la commande avec elle.
-5. **Prouver** chaque fichier de ces deux listes : `jenova fichier.jnv --verifier`. Jénova s'arrête à la première erreur : corriger, puis relancer.
+4. **Garder le résultat d'avant.** Lancer les programmes de la ligne « À lancer avant et après » et garder ce qu'ils écrivent sur la sortie standard.
+5. **Suivre les conséquences.** Si un nom, des arguments, un contrat ou des champs changent, ouvrir aussi les fichiers de la ligne « Si … changent, aussi ». Si le contrat d'une autre fonction doit changer à son tour, relancer la commande avec elle.
+6. **Mettre à jour le reste.** Sous « cité aussi dans » se trouvent le README, les scripts et les tests qui parlent de la fonction : regarder ces lignes, pas le fichier entier.
+7. **Prouver** chaque fichier `.jnv` de ces listes : `jenova fichier.jnv --verifier`. Jénova s'arrête à la première erreur : corriger, puis relancer.
+8. **Comparer.** Relancer les programmes de l'étape 4. Une différence que la demande n'explique pas est une erreur : un contrat ne dit pas tout, par exemple un texte affiché.
 
-`--impact` ne voit que les fichiers `.jnv`. Dans les autres (README, scripts, tests), chercher le nom au lieu de tout lire.
+Hors des fichiers `.jnv`, `--impact` cherche le mot, sans savoir s'il désigne bien la fonction.
 
 ## Dans ce dépôt
 

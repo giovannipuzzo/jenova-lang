@@ -2,11 +2,14 @@
 // Rien n'est prouvé ni refusé ici : seuls les mots sont lus, pour servir aussi quand le projet est en plein changement.
 // Au moindre doute, un fichier est cité : mieux vaut en lire un de trop que d'en oublier un.
 use crate::lecture::{MARGE, mots};
-use std::{cell::OnceCell, collections::{BTreeMap, BTreeSet, HashMap}, path::{Path, PathBuf}};
+use std::{borrow::Cow, cell::{OnceCell, RefCell}, collections::{BTreeSet, HashMap}, path::{Path, PathBuf}};
 
 struct Fichier { chemin: PathBuf, texte: String, utilise: Vec<usize>, lignes: OnceCell<Vec<usize>> } // lignes : où finit chacune
 struct Element<'a> { nom: &'a str, est_type: bool, fichier: usize, haut: usize, debut: usize, tete: usize, fin: usize } // haut : avec ses commentaires ; tete : là où finit l'en-tête
-struct Projet<'a> { fichiers: &'a [Fichier], elements: Vec<Element<'a>>, noms: HashMap<(&'a str, bool), Vec<usize>> }
+struct Projet<'a> {
+    fichiers: &'a [Fichier], elements: Vec<Element<'a>>, noms: HashMap<(&'a str, bool), Vec<usize>>,
+    appels: Vec<Vec<(usize, usize)>>, types: Vec<Vec<usize>>, appelants: Vec<Vec<usize>>, // de chaque élément : ce qu'il appelle (place, numéro), les types qu'il nomme, qui l'appelle
+}
 
 impl Fichier {
     fn neuf(chemin: PathBuf, texte: String) -> Self { Fichier { chemin, texte: texte.replace('\0', " ") + &"\0".repeat(MARGE), utilise: vec![], lignes: OnceCell::new() } }
@@ -54,7 +57,11 @@ impl<'a> Projet<'a> {
         let (mut elements, mut noms) = (vec![], HashMap::<_, Vec<_>>::new());
         for (k, f) in fichiers.iter().enumerate() { f.elements(k, &mut elements) }
         for (i, e) in elements.iter().enumerate() { noms.entry((e.nom, e.est_type)).or_default().push(i) }
-        Projet { fichiers, elements, noms }
+        let mut p = Projet { fichiers, elements, noms, appels: vec![], types: vec![], appelants: vec![] };
+        (p.appels, p.types) = (0..p.elements.len()).map(|e| p.nomme(e)).unzip();
+        p.appelants = vec![vec![]; p.elements.len()];
+        for (e, v) in p.appels.iter().enumerate() { for &(_, x) in v { if p.appelants[x].last() != Some(&e) { p.appelants[x].push(e) } } }
+        p
     }
     fn de(&self, e: usize) -> &'a Fichier { &self.fichiers[self.elements[e].fichier] }
     fn lieu(&self, e: usize) -> String { // « f, dans a.jnv, lignes 3 à 7 »
@@ -69,32 +76,25 @@ impl<'a> Projet<'a> {
         let chez_lui = ici(&|f| f == fichier);
         if chez_lui.is_empty() { ici(&|f| self.fichiers[fichier].utilise.contains(&f)) } else { chez_lui }
     }
-    // Les fonctions qu'un élément appelle (place, numéro), ou les types qu'il nomme.
-    fn nomme(&self, e: usize, types: bool) -> Vec<(usize, usize)> {
+    fn nomme(&self, e: usize) -> (Vec<(usize, usize)>, Vec<usize>) {
         let x = &self.elements[e];
         let m: Vec<_> = mots(&self.de(e).texte, x.debut).take_while(|m| m.0 < x.fin).collect();
         let entete = m.iter().position(|m| m.1 == "func").map_or(0, |i| i + 2);
         let generiques: Vec<&str> = if m.get(entete).is_some_and(|m| m.1 == "[") { m[entete..].iter().take_while(|m| m.1 != "]").map(|m| m.1).collect() } else { vec![] };
-        let mut v = vec![];
+        let (mut appels, mut types) = (vec![], vec![]);
         for (i, &(p, nom, est_nom)) in m.iter().enumerate() {
             let (avant, apres) = (if i > 0 { m[i - 1].1 } else { "" }, m.get(i + 1).map_or("", |m| m.1));
             if !est_nom || avant == "func" { continue }
-            let convient = if types { !generiques.contains(&nom) && apres != ":" && (apres == "(" || matches!(avant, ":" | "&" | "mut" | "[" | "," | "vec" | "box" | "rc" | "arc" | "cell" | "refcell" | "mutex")) } else { apres == "(" };
-            if convient { v.extend(self.designe(x.fichier, nom, types).into_iter().map(|e| (p, e))) }
+            if apres == "(" { appels.extend(self.designe(x.fichier, nom, false).into_iter().map(|e| (p, e))) }
+            if apres != ":" && (apres == "(" || matches!(avant, ":" | "&" | "mut" | "[" | "," | "vec" | "box" | "rc" | "arc" | "cell" | "refcell" | "mutex")) && !generiques.contains(&nom) { types.extend(self.designe(x.fichier, nom, true)) }
         }
-        v
-    }
-    // Ceux qui peuvent nommer l'un de `vises` : même fichier ou fichier qui l'utilise, et qui contient son nom.
-    fn candidats(&self, vises: &[usize]) -> Vec<usize> {
-        let ou: BTreeMap<usize, Vec<&str>> = vises.iter().fold(BTreeMap::new(), |mut m, &e| { m.entry(self.elements[e].fichier).or_insert_with(Vec::new).push(self.elements[e].nom); m });
-        let bons: Vec<bool> = self.fichiers.iter().enumerate().map(|(k, f)| f.utilise.iter().chain([&k]).any(|u| ou.get(u).is_some_and(|n| n.iter().any(|n| f.texte.contains(n))))).collect();
-        (0..self.elements.len()).filter(|&e| bons[self.elements[e].fichier]).collect()
+        (appels, types)
     }
     fn texte(&self, e: usize) -> String { // ce qu'il faut savoir pour s'en servir : le contrat d'une fonction, les champs d'un type
         let x = &self.elements[e];
         self.de(e).texte[x.debut..if x.est_type || x.tete == 0 { x.fin } else { x.tete }].lines().map(str::trim).filter(|l| !l.is_empty()).map(|l| format!("      {l}\n")).collect()
     }
-    fn cherche(&self, mot: &str) -> String { // un mot qui n'est le nom de rien mène aux fonctions qui en parlent
+    fn cherche(&self, mot: &str, ailleurs: &[(String, Vec<usize>)]) -> String { // un mot qui n'est le nom de rien mène aux fonctions qui en parlent
         let (petit, mut v) = (mot.to_lowercase(), vec![]);
         let mut e = 0;
         for (k, f) in self.fichiers.iter().enumerate() {
@@ -105,7 +105,8 @@ impl<'a> Projet<'a> {
             v.extend((debut..e).filter(|&e| { let x = &self.elements[e]; tout || f.texte[x.haut..x.fin].to_lowercase().contains(&petit) }).map(|e| self.lieu(e)));
             if v.len() == avant { v.push(match f.texte.lines().position(|l| l.to_lowercase().contains(&petit)) { Some(l) => format!("{}, ligne {}, hors de toute fonction", f.nom(), l + 1), None => f.nom() }) }
         }
-        if v.is_empty() { return format!("`{mot}` : ce mot n'est nulle part dans les fichiers .jnv.\n") }
+        v.extend(ailleurs.iter().map(cite));
+        if v.is_empty() { return format!("`{mot}` : ce mot n'est nulle part dans le projet.\n") }
         let mut t = format!("`{mot}` : ni fonction ni type de ce nom. Ce mot se trouve dans :\n");
         for l in v.iter().take(30) { t += &format!("  {l}\n") }
         if v.len() > 30 { t += &format!("  et {} autres : choisir un mot plus rare\n", v.len() - 30) }
@@ -113,9 +114,22 @@ impl<'a> Projet<'a> {
     }
 }
 
+// Les fichiers qui ne sont pas en .jnv se cherchent par leur texte : pour chaque mot, et selon que c'est un nom ou non, où il est.
+type Ailleurs<'x> = &'x dyn Fn(&[(&str, bool)]) -> Vec<Vec<(String, Vec<usize>)>>;
+fn lignes(t: &str, mot: &str, nom: bool) -> Vec<usize> { // un nom se cherche entier et tel quel ; un mot, n'importe où, majuscules ou non
+    let (t, mot) = if nom { (Cow::from(t), Cow::from(mot)) } else { (t.to_lowercase().into(), mot.to_lowercase().into()) };
+    if mot.is_empty() || !t.contains(&*mot) { return vec![] }
+    let colle = |c: Option<char>| nom && c.is_some_and(|c| c.is_alphanumeric() || c == '_');
+    t.split('\n').enumerate().filter(|(_, l)| l.match_indices(&*mot).any(|(i, _)| !colle(l[..i].chars().next_back()) && !colle(l[i + mot.len()..].chars().next()))).map(|(n, _)| n + 1).collect()
+}
+fn cite((f, l): &(String, Vec<usize>)) -> String { // « LISEZ.md, lignes 3, 8 »
+    let v: Vec<String> = l.iter().take(5).map(|l| l.to_string()).collect();
+    format!("{f}, ligne{} {}{}", if l.len() > 1 { "s" } else { "" }, v.join(", "), if l.len() > 5 { format!(" et {} autre{}", l.len() - 5, if l.len() > 6 { "s" } else { "" }) } else { String::new() })
+}
+
 // Les fichiers du projet, le dossier de `jenova`, de quoi lire une bibliothèque hors du projet, et ce qu'on veut changer.
 // Rend ce qu'il y a à écrire, et si tout a été trouvé.
-pub fn impact(textes: Vec<(PathBuf, String)>, jenova: &Path, charge: &dyn Fn(&Path) -> Option<(PathBuf, String)>, demandes: &[&str]) -> (String, bool) {
+pub fn impact(textes: Vec<(PathBuf, String)>, jenova: &Path, charge: &dyn Fn(&Path) -> Option<(PathBuf, String)>, ailleurs: Ailleurs, demandes: &[&str]) -> (String, bool) {
     let mut fichiers: Vec<Fichier> = textes.into_iter().map(|(c, t)| Fichier::neuf(c, t)).collect();
     let mut connus: HashMap<PathBuf, Option<usize>> = fichiers.iter().enumerate().map(|(i, f)| (f.chemin.clone(), Some(i))).collect();
     let mut k = 0;
@@ -135,41 +149,46 @@ pub fn impact(textes: Vec<(PathBuf, String)>, jenova: &Path, charge: &dyn Fn(&Pa
     for d in demandes {
         let (ou, nom) = d.rsplit_once('.').map_or((None, *d), |(a, b)| (Some(a.replace('.', "/")), b)); // `a.f` : la fonction f de a.jnv
         let v: Vec<usize> = [false, true].iter().filter_map(|&x| p.noms.get(&(nom, x))).flatten().copied().filter(|&e| ou.as_ref().is_none_or(|o| p.de(e).chemin.with_extension("").ends_with(o))).collect();
-        if v.is_empty() { perdus += &p.cherche(d) }
+        if v.is_empty() { perdus += &p.cherche(d, &ailleurs(&[(d, false)])[0]) }
         for e in v { if !vises.contains(&e) { vises.push(e) } }
     }
     let ouvrir: BTreeSet<usize> = vises.iter().map(|&e| p.elements[e].fichier).collect();
     let mut aussi = BTreeSet::new();
-    for &e in &vises {
+    let cites = ailleurs(&vises.iter().map(|&e| (p.elements[e].nom, true)).collect::<Vec<_>>());
+    let mut atteints: Vec<usize> = vec![]; // ceux dont le résultat peut changer, puis leurs appelants, de proche en proche
+    for (&e, cites) in vises.iter().zip(&cites) {
         t += &format!("{}{}\n", if t.is_empty() { "" } else { "\n" }, p.lieu(e));
         if p.elements[e].est_type {
-            let mut dedans = vec![e]; // ce type, puis tous ceux qui le contiennent, de proche en proche
-            let mut k = 0;
-            while k < dedans.len() { for x in p.candidats(&[dedans[k]]) { if p.elements[x].est_type && !dedans.contains(&x) && p.nomme(x, true).iter().any(|n| n.1 == dedans[k]) { dedans.push(x) } } k += 1 }
-            let usagers: Vec<usize> = p.candidats(&dedans).into_iter().filter(|&x| !p.elements[x].est_type && p.nomme(x, true).iter().any(|n| dedans.contains(&n.1))).collect();
+            let (mut dedans, mut k) = (vec![e], 0); // ce type, puis tous ceux qui le contiennent
+            let qui = |est_type: bool, vus: &[usize]| (0..p.elements.len()).filter(|&x| p.elements[x].est_type == est_type && p.types[x].iter().any(|t| vus.contains(t))).collect::<Vec<_>>();
+            while k < dedans.len() { for x in qui(true, &dedans[k..k + 1]) { if !dedans.contains(&x) { dedans.push(x) } } k += 1 }
+            let usagers = qui(false, &dedans);
             for (titre, v) in [("contenu dans", &dedans[1..]), ("utilisé par", &usagers[..])] {
                 if !v.is_empty() { t += &format!("  {titre} :\n") }
                 for &x in v { t += &format!("    {}\n", p.lieu(x).replacen(", type,", ",", 1)); aussi.insert(p.elements[x].fichier); }
             }
-            continue;
+            atteints.extend(usagers);
+        } else {
+            atteints.push(e);
+            let mut titre = "  appelée par :\n";
+            for &x in p.appelants[e].iter().filter(|&&x| x != e) {
+                let f = p.de(x);
+                let l: BTreeSet<usize> = p.appels[x].iter().filter(|n| n.1 == e).map(|n| f.ligne(n.0)).collect();
+                let l: Vec<String> = l.iter().map(|l| l.to_string()).collect();
+                t += &format!("{titre}    {} : ligne{} {}\n", p.lieu(x), if l.len() > 1 { "s" } else { "" }, l.join(", "));
+                titre = ""; aussi.insert(p.elements[x].fichier);
+            }
+            let appelees: BTreeSet<usize> = p.appels[e].iter().map(|n| n.1).filter(|&x| x != e).collect();
+            let (mut types, mut reste) = (BTreeSet::new(), p.types[e].clone());
+            while let Some(x) = reste.pop() { if types.insert(x) { reste.extend(&p.types[x]) } } // et les types de leurs champs
+            for (titre, v) in [("appelle", &appelees), ("utilise", &types)] {
+                if !v.is_empty() { t += &format!("  {titre} :\n") }
+                for &x in v { t += &format!("    {}, dans {}\n{}", p.elements[x].nom, p.de(x).nom(), p.texte(x)) }
+            }
         }
-        let mut titre = "  appelée par :\n";
-        for x in p.candidats(&[e]) {
-            let f = p.de(x);
-            let l: BTreeSet<usize> = if x == e { BTreeSet::new() } else { p.nomme(x, false).iter().filter(|n| n.1 == e).map(|n| f.ligne(n.0)).collect() };
-            if l.is_empty() { continue }
-            let l: Vec<String> = l.iter().map(|l| l.to_string()).collect();
-            t += &format!("{titre}    {} : ligne{} {}\n", p.lieu(x), if l.len() > 1 { "s" } else { "" }, l.join(", "));
-            titre = ""; aussi.insert(p.elements[x].fichier);
-        }
-        let appelees: BTreeSet<usize> = p.nomme(e, false).iter().map(|n| n.1).filter(|&x| x != e).collect();
-        let mut types: BTreeSet<usize> = BTreeSet::new();
-        let mut reste: Vec<usize> = p.nomme(e, true).iter().map(|n| n.1).collect();
-        while let Some(x) = reste.pop() { if types.insert(x) { reste.extend(p.nomme(x, true).iter().map(|n| n.1)) } } // et les types de leurs champs
-        for (titre, v) in [("appelle", &appelees), ("utilise", &types)] {
-            if !v.is_empty() { t += &format!("  {titre} :\n") }
-            for &x in v { t += &format!("    {}, dans {}\n{}", p.elements[x].nom, p.de(x).nom(), p.texte(x)) }
-        }
+        if !cites.is_empty() { t += "  cité aussi dans :\n" }
+        for c in cites.iter().take(10) { t += &format!("    {}\n", cite(c)) }
+        if cites.len() > 10 { t += &if cites.len() == 11 { "    et 1 autre fichier\n".to_string() } else { format!("    et {} autres fichiers\n", cites.len() - 10) } }
     }
     if !vises.is_empty() {
         let noms = |v: &BTreeSet<usize>| v.iter().map(|&k| fichiers[k].nom()).collect::<Vec<_>>().join(", ");
@@ -179,41 +198,79 @@ pub fn impact(textes: Vec<(PathBuf, String)>, jenova: &Path, charge: &dyn Fn(&Pa
         if !seuls.is_empty() { t += &format!("Si {change} changent, aussi : {}\n", noms(&seuls)) }
         let n = ouvrir.len() + seuls.len();
         t += &format!("{n} fichier{} .jnv sur {}{}.\n", if n > 1 { "s" } else { "" }, fichiers.len(), if n < fichiers.len() { " ; les autres n'ont pas à être lus" } else { "" });
+        // Un effet que le contrat ne dit pas, comme un texte affiché, ne se voit qu'en lançant les programmes concernés.
+        let mut vus = vec![false; p.elements.len()];
+        while let Some(e) = atteints.pop() { if !std::mem::replace(&mut vus[e], true) { atteints.extend(&p.appelants[e]) } }
+        let programmes: BTreeSet<usize> = (0..vus.len()).filter(|&e| vus[e] && p.elements[e].nom == "main").map(|e| p.elements[e].fichier).collect();
+        if !programmes.is_empty() { t += &format!("À lancer avant et après, pour comparer le résultat : {}\n", noms(&programmes)) }
         if !perdus.is_empty() { t.push('\n') }
     }
     (t + &perdus, perdus.is_empty())
 }
 
+// Ouvrir un fichier est lent, surtout la première fois : plusieurs à la fois.
+fn a_plusieurs<Y: Send>(v: &[PathBuf], f: impl Fn(&Path) -> Y + Sync) -> Vec<Y> {
+    let (f, coeurs) = (&f, std::thread::available_parallelism().map_or(1, |n| n.get()));
+    std::thread::scope(|s| {
+        let fils: Vec<_> = v.chunks(v.len().div_ceil(coeurs).max(32)).map(|l| s.spawn(move || l.iter().map(|c| f(c)).collect::<Vec<_>>())).collect();
+        fils.into_iter().flat_map(|f| f.join().unwrap()).collect()
+    })
+}
+const GROS: u64 = 4 << 20; // au-delà, un fichier qui n'est pas en .jnv n'est pas lu, mais c'est dit
+enum Lu { Texte(String), Gros, Rien } // Rien : une image, un programme, ou un fichier illisible
+fn texte(c: &Path) -> Lu {
+    use std::io::Read;
+    let Ok(mut f) = std::fs::File::open(c) else { return Lu::Rien };
+    let mut v = vec![];
+    if f.by_ref().take(8192).read_to_end(&mut v).is_err() || v.contains(&0) { return Lu::Rien } // un texte ne contient pas d'octet nul
+    if f.metadata().map_or(0, |m| m.len()) > GROS { return Lu::Gros }
+    if f.read_to_end(&mut v).is_err() { return Lu::Rien }
+    Lu::Texte(String::from_utf8_lossy(&v).into_owned())
+}
+
 // Le projet est le dossier où l'on est, avec ses sous-dossiers, sauf ceux dont le nom commence par un point.
 pub fn sur_disque(racine: &Path, jenova: &Path, demandes: &[&str]) -> (String, bool) {
-    let (mut dossiers, mut chemins) = (vec![PathBuf::new()], vec![]);
+    let (mut dossiers, mut chemins, mut autres) = (vec![PathBuf::new()], vec![], vec![]);
     while let Some(d) = dossiers.pop() {
+        let fabrique = d.iter().any(|d| ["node_modules", "target", "__pycache__"].iter().any(|x| d == *x)); // rien d'écrit à la main
         for e in std::fs::read_dir(racine.join(&d)).into_iter().flatten().flatten() {
-            let (c, genre) = (d.join(e.file_name()), e.file_type());
-            if genre.as_ref().is_ok_and(|g| g.is_dir()) { if !e.file_name().to_string_lossy().starts_with('.') { dossiers.push(c) } } else if c.extension().is_some_and(|x| x == "jnv") { chemins.push(c) }
+            let c = d.join(e.file_name());
+            if e.file_type().is_ok_and(|g| g.is_dir()) { if !e.file_name().to_string_lossy().starts_with('.') { dossiers.push(c) } }
+            else if c.extension().is_some_and(|x| x == "jnv") { chemins.push(c) } else if !fabrique { autres.push(c) }
         }
     }
-    chemins.sort();
-    let coeurs = std::thread::available_parallelism().map_or(1, |n| n.get());
-    let lus: Vec<_> = std::thread::scope(|s| { // ouvrir un fichier est lent, surtout la première fois : plusieurs à la fois
-        let fils: Vec<_> = chemins.chunks(chemins.len().div_ceil(coeurs).max(32)).map(|l| s.spawn(move || l.iter().map(|c| std::fs::read_to_string(racine.join(c))).collect::<Vec<_>>())).collect();
-        fils.into_iter().flat_map(|f| f.join().unwrap()).collect()
-    });
-    let (mut textes, mut rates) = (vec![], String::new());
-    for (c, lu) in chemins.into_iter().zip(lus) { match lu { Ok(t) => textes.push((c, t)), Err(_) => rates += &format!("{} : illisible, à regarder à part\n", c.to_string_lossy().replace('\\', "/")) } }
-    if textes.is_empty() { return (rates + "aucun fichier .jnv ici\n", false) }
+    chemins.sort(); autres.sort();
+    let (mut textes, mut rates) = (vec![], BTreeSet::new());
+    let montre = |c: &Path| c.to_string_lossy().replace('\\', "/");
+    let lus = a_plusieurs(&chemins, |c| std::fs::read_to_string(racine.join(c)));
+    for (c, lu) in chemins.into_iter().zip(lus) { match lu { Ok(t) => textes.push((c, t)), Err(_) => { rates.insert(montre(&c) + " : illisible, à regarder à part\n"); } } }
+    if textes.is_empty() { return (rates.into_iter().collect::<String>() + "aucun fichier .jnv ici\n", false) }
     let vrai = racine.canonicalize().unwrap_or_default();
     let relatif = |c: PathBuf| c.strip_prefix(&vrai).map(|c| c.to_path_buf()).unwrap_or(c);
     let charge = |c: &Path| { let c = racine.join(c).canonicalize().ok()?; let t = std::fs::read_to_string(&c).ok()?; Some((relatif(c), t)) };
     let jenova = jenova.canonicalize().map(relatif).unwrap_or(jenova.to_path_buf());
-    let (t, ok) = impact(textes, &jenova, &charge, demandes);
-    (t + &rates, ok)
+    let rates = RefCell::new(rates);
+    let ailleurs = |m: &[(&str, bool)]| {
+        let mut r = vec![vec![]; m.len()];
+        if m.is_empty() { return r }
+        let vus = a_plusieurs(&autres, |c| match texte(&racine.join(c)) { Lu::Texte(t) => Some(m.iter().map(|m| lignes(&t, m.0, m.1)).collect::<Vec<_>>()), Lu::Gros => None, Lu::Rien => Some(vec![]) });
+        for (c, v) in autres.iter().zip(vus) {
+            match v { Some(v) => for (r, l) in r.iter_mut().zip(v) { if !l.is_empty() { r.push((montre(c), l)) } }, None => { rates.borrow_mut().insert(montre(c) + " : trop gros, à regarder à part\n"); } }
+        }
+        r
+    };
+    let (t, ok) = impact(textes, &jenova, &charge, &ailleurs, demandes);
+    (t + &rates.take().into_iter().collect::<String>(), ok)
 }
 
 #[cfg(test)]
 mod essais {
     use super::*;
-    fn sur(f: &[(&str, &str)], noms: &[&str]) -> (String, bool) { impact(f.iter().map(|x| (x.0.into(), x.1.into())).collect(), Path::new(""), &|_| None, noms) }
+    fn sur(f: &[(&str, &str)], noms: &[&str]) -> (String, bool) { avec(f, &[], noms) }
+    fn avec(f: &[(&str, &str)], autres: &[(&str, &str)], noms: &[&str]) -> (String, bool) { // autres : des fichiers qui ne sont pas en .jnv
+        let ailleurs = |m: &[(&str, bool)]| m.iter().map(|m| autres.iter().map(|a| (a.0.to_string(), lignes(a.1, m.0, m.1))).filter(|a| !a.1.is_empty()).collect()).collect();
+        impact(f.iter().map(|x| (x.0.into(), x.1.into())).collect(), Path::new(""), &|_| None, &ailleurs, noms)
+    }
     fn dit(f: &[(&str, &str)], noms: &[&str], attendu: &str) { let (t, ok) = sur(f, noms); assert_eq!((t.trim(), ok), (attendu.trim(), true)) }
 
     const STOCK: &[(&str, &str)] = &[
@@ -231,7 +288,8 @@ mod essais {
 
 À ouvrir : stock.jnv
 Si le nom, les arguments ou le contrat changent, aussi : vente.jnv
-2 fichiers .jnv sur 4 ; les autres n'ont pas à être lus.");
+2 fichiers .jnv sur 4 ; les autres n'ont pas à être lus.
+À lancer avant et après, pour comparer le résultat : main.jnv");
         // les contrats de ce qu'elle appelle sont donnés : pas besoin d'ouvrir leur fichier
         dit(STOCK, &["vend"], "vend, dans vente.jnv, lignes 3 à 7
   appelée par :
@@ -244,12 +302,13 @@ Si le nom, les arguments ou le contrat changent, aussi : vente.jnv
 
 À ouvrir : vente.jnv
 Si le nom, les arguments ou le contrat changent, aussi : main.jnv
-2 fichiers .jnv sur 4 ; les autres n'ont pas à être lus.");
+2 fichiers .jnv sur 4 ; les autres n'ont pas à être lus.
+À lancer avant et après, pour comparer le résultat : main.jnv");
     }
     #[test]
     fn impact_plusieurs_changements() {
         let (t, ok) = sur(STOCK, &["retire", "ajoute", "retire"]);
-        assert!(ok && t.ends_with("À ouvrir : stock.jnv\nSi le nom, les arguments ou le contrat changent, aussi : retour.jnv, vente.jnv\n3 fichiers .jnv sur 4 ; les autres n'ont pas à être lus.\n"), "{t}");
+        assert!(ok && t.ends_with("À ouvrir : stock.jnv\nSi le nom, les arguments ou le contrat changent, aussi : retour.jnv, vente.jnv\n3 fichiers .jnv sur 4 ; les autres n'ont pas à être lus.\nÀ lancer avant et après, pour comparer le résultat : main.jnv\n"), "{t}");
         assert_eq!((t.matches("retire, dans").count(), t.matches("ajoute, dans").count()), (1, 1), "{t}");
         // un fichier déjà ouvert pour un changement n'est pas redit pour l'autre
         let (t, _) = sur(STOCK, &["retire", "vend"]);
@@ -268,6 +327,28 @@ Si le nom, les arguments ou le contrat changent, aussi : main.jnv
         assert!(t.contains("    f, dans a.jnv\n") && !t.contains("b.jnv"), "{t}");
         // ni les textes, ni les commentaires, ni les champs, ni les variables ; et un appel à soi-même n'ajoute rien
         dit(&[("a.jnv", "func f(n: &int) { f(n) }\ntype P { f: int }\nfunc g(p: &P) { write \"f(1)\", p.f # f(&1)\n val f = 1 write f }")], &["f"], "f, dans a.jnv, ligne 1\n\nÀ ouvrir : a.jnv\n1 fichier .jnv sur 1.");
+    }
+    #[test]
+    fn impact_programmes_a_relancer() { // un effet que le contrat ne dit pas se voit en lançant les programmes, même à plusieurs appels de là
+        let f: &[(&str, &str)] = &[("a.jnv", "type T { n: int } func f() { g() } func g() { f() } func h(t: &T) { } func seule() { }"), ("b.jnv", "using a func k() { f() }"),
+            ("p.jnv", "using b func main() { k() }"), ("q.jnv", "using a func main() { val t = T(1) h(&t) }"), ("r.jnv", "using a func main() { write \"f()\" } func autre() { g() }")];
+        let qui = |n: &str| sur(f, &[n]).0.lines().find_map(|l| l.strip_prefix("À lancer avant et après, pour comparer le résultat : ").map(str::to_string));
+        for (n, p) in [("f", Some("p.jnv")), ("g", Some("p.jnv")), ("h", Some("q.jnv")), ("T", Some("q.jnv")), ("r.main", Some("r.jnv")), ("seule", None), ("autre", None)] { assert_eq!(qui(n).as_deref(), p, "{n}") }
+        assert!(sur(f, &["h", "k"]).0.ends_with(" : p.jnv, q.jnv\n"));
+    }
+    #[test]
+    fn impact_autres_fichiers() {
+        let lisez = "La fonction `retire` enlève.\nOn ne peut pas retirer, ni retire2, ni déretire, ni _retire.\nAvant:retire.";
+        let (t, _) = avec(STOCK, &[("LISEZ.md", lisez), ("essai.py", "rien")], &["retire", "ajoute"]);
+        assert!(t.contains("ligne 5\n  cité aussi dans :\n    LISEZ.md, lignes 1, 3\n\najoute, dans") && t.matches("cité").count() == 1, "{t}");
+        let gros = "retire\n".repeat(8); // un nom trop courant ne noie pas celui qui lit
+        let noms: Vec<String> = (10..22).map(|i| format!("f{i}.txt")).collect();
+        let (t, _) = avec(STOCK, &noms.iter().map(|n| (&n[..], &gros[..])).collect::<Vec<_>>(), &["retire"]);
+        assert!(t.contains("    f19.txt, lignes 1, 2, 3, 4, 5 et 3 autres\n    et 2 autres fichiers\n") && !t.contains("f20"), "{t}");
+        let (t, _) = avec(STOCK, &noms[..11].iter().map(|n| (&n[..], &gros[..42])).collect::<Vec<_>>(), &["retire"]);
+        assert!(t.contains("    f19.txt, lignes 1, 2, 3, 4, 5 et 1 autre\n    et 1 autre fichier\n"), "{t}");
+        // un mot qui n'est pas un nom se cherche là aussi
+        assert_eq!(avec(STOCK, &[("LISEZ.md", "un\nDeux GIRAFES")], &["girafe"]), ("`girafe` : ni fonction ni type de ce nom. Ce mot se trouve dans :\n  LISEZ.md, ligne 2\n".into(), false));
     }
     #[test]
     fn impact_types() { // qui manie une valeur nomme son type, ou un type qui le contient
@@ -304,7 +385,7 @@ Si le nom ou les champs changent, aussi : u.jnv, v.jnv
         assert_eq!((t.as_str(), ok), ("`pièces` : ni fonction ni type de ce nom. Ce mot se trouve dans :\n  retire, dans stock.jnv, lignes 1 à 4\n", false));
         let (t, ok) = sur(STOCK, &["STOCK"]); // dans le nom d'un fichier, ou ailleurs, majuscules ou non
         assert!(!ok && t.contains("retire, dans") && t.contains("ajoute, dans") && !t.contains("vend"), "{t}");
-        assert_eq!(sur(STOCK, &["girafe"]), ("`girafe` : ce mot n'est nulle part dans les fichiers .jnv.\n".into(), false));
+        assert_eq!(sur(STOCK, &["girafe"]), ("`girafe` : ce mot n'est nulle part dans le projet.\n".into(), false));
         assert_eq!(sur(&[("a.jnv", "# Gestion du dépôt\n\nfunc f() { }")], &["dépôt"]).0, "`dépôt` : ni fonction ni type de ce nom. Ce mot se trouve dans :\n  a.jnv, ligne 1, hors de toute fonction\n");
         let gros: String = (0..50).map(|i| format!("func f{i}() {{ write \"oui\" }}\n")).collect(); // un mot trop courant ne noie pas celui qui lit
         let (t, _) = sur(&[("a.jnv", &gros)], &["oui"]);
@@ -326,7 +407,7 @@ Si le nom ou les champs changent, aussi : u.jnv, v.jnv
         use std::collections::BTreeSet;
         let mut g = 0x2545_F491_4F6C_DD1Du64;
         let mut de = move |n: usize| { g ^= g << 13; g ^= g >> 7; g ^= g << 17; (g >> 20) as usize % n };
-        const NOMS: [&str; 5] = ["a", "b", "été", "suite_du_mot", "d"];
+        const NOMS: [&str; 5] = ["a", "b", "été", "suite_du_mot", "main"];
         const LIEUX: [&str; 7] = ["p.jnv", "q.jnv", "r.jnv", "s.jnv", "x/p.jnv", "x/q.jnv", "x/t.jnv"];
         let mut total = 0;
         for _ in 0..500 {
@@ -366,6 +447,13 @@ Si le nom ou les champs changent, aussi : u.jnv, v.jnv
             for (i, lieu) in LIEUX.iter().enumerate() { for &d in &defs[i] {
                 let nom = format!("{}.{}", lieu.trim_end_matches(".jnv").replace('/', "."), NOMS[d]);
                 let t = sur(&fichiers.iter().map(|f| (f.0, &f.1[..])).collect::<Vec<_>>(), &[&nom]).0;
+                // les programmes à relancer : ceux dont le `main` finit par appeler l'une des fonctions demandées
+                let mut atteints: Vec<(&str, &str)> = LIEUX.iter().enumerate().filter(|(j, l)| defs[*j].contains(&d) && (*l == lieu || l.ends_with(&format!("/{lieu}")))).map(|(_, l)| (*l, NOMS[d])).collect();
+                let mut i = 0;
+                while i < atteints.len() { for v in &vrai { let qui = (&v[2][..], &v[3][..]); if (&v[0][..], &v[1][..]) == atteints[i] && !atteints.contains(&qui) { atteints.push(qui) } } i += 1 }
+                let attendus: BTreeSet<&str> = atteints.iter().filter(|a| a.1 == "main").map(|a| a.0).collect();
+                let dit = t.lines().find_map(|l| l.strip_prefix("À lancer avant et après, pour comparer le résultat : ")).unwrap_or("");
+                assert_eq!(dit.split(", ").filter(|x| !x.is_empty()).collect::<BTreeSet<_>>(), attendus, "{nom}");
                 let bloc = t.split("\n\n").find(|b| b.starts_with(&format!("{}, dans {lieu},", NOMS[d]))).unwrap_or_else(|| panic!("{nom}\n{t}"));
                 for l in bloc.split("  appelée par :\n").nth(1).unwrap_or("").lines().take_while(|l| l.starts_with("    ")) { let mut m = l.trim().split(", "); let (q, ou) = (m.next().unwrap(), m.next().unwrap()); dits.insert([lieu.to_string(), NOMS[d].to_string(), ou.trim_start_matches("dans ").into(), q.into()]); }
             } }
@@ -377,13 +465,15 @@ Si le nom ou les champs changent, aussi : u.jnv, v.jnv
     fn impact_vrais_fichiers() {
         let d = std::env::temp_dir().join(format!("jenova_impact_{}", std::process::id()));
         let (projet, outil) = (d.join("projet"), d.join("outil")); // une bibliothèque rangée à côté de `jenova` compte aussi
-        for x in ["projet/é/x", "projet/.cache", "outil/biblio"] { std::fs::create_dir_all(d.join(x)).unwrap() }
+        for x in ["projet/é/x", "projet/.cache", "projet/node_modules", "outil/biblio"] { std::fs::create_dir_all(d.join(x)).unwrap() }
         let ecrit = |n: &str, t: &[u8]| std::fs::write(d.join(n), t).unwrap();
         ecrit("projet/é/x/a.jnv", b"using biblio.b func f() { g() }"); ecrit("projet/.cache/a.jnv", b"func f() { }"); ecrit("projet/lis.txt", b"func f() { }"); ecrit("projet/binaire.jnv", &[0xFF, 0xFE]); ecrit("outil/biblio/b.jnv", b"func g() { }"); ecrit("outil/biblio/c.jnv", b"func f() { }");
+        ecrit("projet/é/notes.md", b"rien\r\nsur f\r\n"); ecrit("projet/latin.txt", b"\xE9t\xE9 f"); ecrit("projet/image.png", b"PNG\0 f "); ecrit("projet/.cache/x.md", b"f"); ecrit("projet/node_modules/x.md", b"f"); ecrit("projet/gros.txt", " f\n".repeat(2_000_000).as_bytes());
         let r = [sur_disque(&projet, &outil, &["f"]), sur_disque(&projet, &outil, &["g"])];
         std::fs::remove_dir_all(&d).unwrap();
         assert!(r[0].1 && r[0].0.contains("f, dans é/x/a.jnv, ligne 1\n") && !r[0].0.contains("cache") && !r[0].0.contains("c.jnv"), "{}", r[0].0);
         assert!(r[0].0.contains("binaire.jnv : illisible"), "{}", r[0].0);
+        assert!(r[0].0.contains("  cité aussi dans :\n    latin.txt, ligne 1\n    lis.txt, ligne 1\n    é/notes.md, ligne 2\n\n") && r[0].0.contains("gros.txt : trop gros"), "{}", r[0].0);
         assert!(r[1].1 && r[1].0.contains("biblio/b.jnv, ligne 1") && r[1].0.contains("    f, dans é/x/a.jnv, ligne 1 : ligne 1\n") && !r[1].0.contains("?"), "{}", r[1].0);
     }
 }
